@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -203,7 +204,10 @@ try {
     mkdirSync(root);
     run("unzip", ["-q", archive, "-d", root]);
   }
-  assert.ok(existsSync(path.join(root, "install.bat")));
+  assert.ok(
+    existsSync(path.join(root, "install.bat")),
+    `ZIP展開結果に install.bat がありません: ${root}\n${readdirSync(root, { recursive: true }).slice(0, 60).join("\n")}`,
+  );
   allOutput += await finish(
     track(publicEntry(root, "install", [], { PORT: String(await freePort()) })),
   );
