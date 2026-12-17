@@ -25,22 +25,22 @@
     "db:seed:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
-    "@react-router/node": "8.3.0",
-    "@react-router/serve": "8.3.0",
+    "@react-router/node": "8.5.5",
+    "@react-router/serve": "8.5.5",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "12.11.1",
+    "better-sqlite3": "13.2.0",
     "cookie": "^2.0.1",
     "drizzle-orm": "latest",
     "isbot": "latest",
     "lucide-react": "^1.23.0",
     "react": "latest",
     "react-dom": "latest",
-    "react-router": "8.3.0"
+    "react-router": "8.5.5"
   },
   "devDependencies": {
     "@eslint/js": "latest",
     "@playwright/test": "latest",
-    "@react-router/dev": "8.3.0",
+    "@react-router/dev": "8.5.5",
     "@tailwindcss/vite": "latest",
     "@testing-library/jest-dom": "latest",
     "@testing-library/react": "latest",
@@ -58,12 +58,17 @@
     "prettier": "latest",
     "tailwindcss": "latest",
     "tsx": "latest",
-    "typescript": "latest",
+    "typescript": "^6.0.3",
     "typescript-eslint": "latest",
     "vite": "latest",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22.22.0"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.28.2"
+    }
   }
 }
