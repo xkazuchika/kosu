@@ -194,7 +194,7 @@ try {
   run("git", ["archive", "--format=zip", `--output=${archive}`, `v${version}`]);
   const root = path.join(base, "ZIP取得 日本語 folder");
   if (process.platform === "win32") {
-    const script = `Expand-Archive -LiteralPath '${archive.replaceAll("'", "''")}' -DestinationPath '${root.replaceAll("'", "''")}'`;
+    const script = `$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath '${archive.replaceAll("'", "''")}' -DestinationPath '${root.replaceAll("'", "''")}'`;
     run("powershell.exe", [
       "-NoProfile",
       "-EncodedCommand",
