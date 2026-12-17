@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Application code lives in `app/`: route modules in `routes/`, shared UI in `components/`, business logic in `services/`, SQLite access in `db/`, and utilities in `lib/`. Tests mirror these areas under `tests/`. Drizzle migrations are committed in `drizzle/`, maintenance scripts in `scripts/`, and documentation in `docs/`. Current requirements live in `openspec/specs/`. Change proposals in `openspec/changes/` (including `archive/`) and the OpenSpec tool directories are local working files and are not tracked by git.
+Application code lives in `app/`: route modules in `routes/`, shared UI in `components/`, business logic in `services/`, SQLite access in `db/`, and utilities in `lib/`. Tests mirror these areas under `tests/`. Drizzle migrations are committed in `drizzle/`, maintenance scripts in `scripts/`, and documentation in `docs/`. Current requirements live in `openspec/specs/`; proposals in `openspec/changes/` may describe future work, while `archive/` is historical. OpenSpec tool directories (`.agents/`, `.codex/`, `.opencode/`, `.claude/skills/`) are generated locally and are not tracked.
 
 ## Build, Test, and Development Commands
 

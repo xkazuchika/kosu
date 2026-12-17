@@ -303,7 +303,7 @@ npm run db:seed:demo
 
 ## OpenSpec
 
-現在のスコープは `openspec/specs/` を参照してください。変更提案（`openspec/changes/`）はローカルの作業ファイルで、git では管理していません。詳しくは `openspec/README.md` を参照してください。
+現在のスコープは `openspec/specs/` を参照してください。`openspec/changes/archive/` は過去の検討・実装履歴であり、現在の公開スコープと異なる記述を含む場合があります。詳しくは `openspec/README.md` を参照してください。
 
 ## OSS としての利用
 
