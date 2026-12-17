@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -19,7 +20,11 @@ import { chromium, expect } from "@playwright/test";
 import { parseEnv } from "node:util";
 import { projectRoot } from "./common.mjs";
 
-const base = mkdtempSync(path.join(os.tmpdir(), "kosu-install-smoke-"));
+// Windowsの一時フォルダーは RUNNER~1 のような8.3形式の短縮パスで返ることがある。
+// Vite/React Routerは短縮パスと実パスを同一視できずビルドに失敗するため、実パスへ正規化する。
+const base = mkdtempSync(
+  path.join(realpathSync.native(os.tmpdir()), "kosu-install-smoke-"),
+);
 const candidate = path.join(base, "candidate");
 const diagnostics = path.join(projectRoot, "test-results/install-smoke");
 mkdirSync(candidate);
