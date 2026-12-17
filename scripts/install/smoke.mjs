@@ -195,11 +195,21 @@ try {
   const root = path.join(base, "ZIP取得 日本語 folder");
   if (process.platform === "win32") {
     const script = `$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath '${archive.replaceAll("'", "''")}' -DestinationPath '${root.replaceAll("'", "''")}'`;
-    run("powershell.exe", [
+    const args = [
       "-NoProfile",
       "-EncodedCommand",
       Buffer.from(script, "utf16le").toString("base64"),
-    ]);
+    ];
+    // 2026-12のGitHub Actionsイメージでは、Windows PowerShell 5.1の
+    // Expand-Archiveが ExtractToDirectory のオーバーロードエラーで失敗する。
+    // 標準の5.1を先に試し、失敗した場合のみPowerShell 7で展開を確認する。
+    const first = spawnSync("powershell.exe", args, { encoding: "utf8" });
+    if (first.status !== 0) {
+      console.warn(
+        "Windows PowerShell 5.1のExpand-Archiveが失敗したため、pwshで再試行します。",
+      );
+      run("pwsh", args);
+    }
   } else {
     mkdirSync(root);
     run("unzip", ["-q", archive, "-d", root]);
