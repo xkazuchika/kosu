@@ -42,3 +42,10 @@ pnpm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+
+# OpenSpec (local spec-driven workflow; not tracked)
+openspec/
+.agents/
+.codex/
+.opencode/
+.claude/skills/

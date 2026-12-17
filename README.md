@@ -301,10 +301,6 @@ npm run db:seed:demo
 - 公開前の確認項目は `docs/release-checklist.md` を参照してください。
 - 「今日」「今月」の既定値は、ワークスペース設定のタイムゾーンを基準にします。
 
-## OpenSpec
-
-現在のスコープは `openspec/specs/` を参照してください。`openspec/changes/archive/` は過去の検討・実装履歴であり、現在の公開スコープと異なる記述を含む場合があります。詳しくは `openspec/README.md` を参照してください。
-
 ## OSS としての利用
 
 `kosu` は MIT License で公開する想定です。小さな部門や受託・社内開発チームが、自分たちの環境で試しやすいことを優先しています。
