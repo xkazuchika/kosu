@@ -43,8 +43,8 @@ pnpm-debug.log*
 .idea/
 .vscode/
 
-# OpenSpec (local spec-driven workflow; not tracked)
-openspec/
+# OpenSpec: track specs/ and config.yaml; change proposals and tool files stay local
+openspec/changes/
 .agents/
 .codex/
 .opencode/
