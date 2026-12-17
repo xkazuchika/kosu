@@ -28,7 +28,7 @@
     "@react-router/node": "8.5.5",
     "@react-router/serve": "8.5.5",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "13.2.0",
+    "better-sqlite3": "12.11.1",
     "cookie": "^2.0.1",
     "drizzle-orm": "latest",
     "isbot": "latest",
