@@ -8,10 +8,10 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.11.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.11.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
-- Verification date: 2026-10-05
-- Verifier: Codex (local evidence below; final candidate CI is the publication gate).
+- Version: v0.11.1
+- Commit: the main-branch commit containing this version and `docs/releases/v0.11.1.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Verification date: 2026-12-18
+- Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
 ## Automated Quality Gates
 
@@ -85,6 +85,9 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Current Dependency Review
 
+- 2026-12-17: Full `npm audit` reported 30 advisories (3 critical, 10 high, 17 moderate), including production advisories in `react-router` 8.3.0 and Express transitive dependencies (`proxy-addr`, `body-parser`, `compression`, `qs`, `semver`). React Router was updated to `8.5.5`, development tooling to Vite 8.4.4, Vitest 5.1.2, jsdom 31.3.0 and current ESLint/typescript-eslint, and the lockfile was regenerated. An `overrides` entry replaces `esbuild` under `@esbuild-kit/core-utils` (via `drizzle-kit`) with `^0.28.2`; fresh-database `db:migrate` and the foreign-key check pass with it. Full and production audits both report 0 vulnerabilities.
+- 2026-12-17: `better-sqlite3` 13.2.0 was tried and reverted to `12.11.1`. Version 13 bundles prebuilds, but npm 10 still runs an implicit `node-gyp rebuild` that requires Visual Studio on Windows, breaking the compiler-free Windows installation. TypeScript stays on 6.x because `typescript-eslint` 8.76 requires `<6.1.0`.
+- 2026-12-17: jsdom 31 requires Node.js `^22.22.2`; the CI quality job runs Node.js 22.22.2, while installation and browser smoke keep the 22.22.0 runtime minimum. Installing on 22.22.0–22.22.1 prints a development-only `EBADENGINE` warning.
 - 2026-10-05: Production audit of the committed lockfile reports 0 vulnerabilities after updating morgan to 1.12.1. The full lockfile audit retains only the four accepted moderate Drizzle development-toolchain advisories after compatible updates to brace-expansion 5.0.12 and undici 7.30.0. The final candidate CI verifies installation and regression behavior with these updates.
 - 2026-07-24: `npm audit --omit=dev --json` reported 0 production vulnerabilities.
 - 2026-07-24: Full `npm audit --json` reported 4 moderate development-toolchain advisories through `drizzle-kit@0.31.10` → `@esbuild-kit/*` → `esbuild@0.18.20`.
@@ -96,6 +99,14 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-18 — v0.11.1 candidate
+
+- Dependency security update only: no application behavior, database migration, or configuration change since v0.11.0. App-only rollback to v0.11.0 with the same data is possible but reintroduces the resolved advisories.
+- Local (Node.js 26.15, `better-sqlite3` 13 during the trial): 66 files / 410 tests, typecheck, lint, production build, Chromium E2E, fresh-database migration with foreign-key check, and installation smoke passed. After reverting to `better-sqlite3` 12.11.1, local npm 12.2.3 blocks its install script, so the final dependency set was verified in CI rather than locally.
+- Commit `01e512f` passed Quality gate, Browser smoke and Windows installation smoke in CI. The Windows smoke needed test-harness fixes for the 2026-12 runner image: Windows PowerShell 5.1 `Expand-Archive` fails with an `ExtractToDirectory` overload error (now retried with `pwsh`), and Vite/React Router fail to build from the 8.3 short temp path `RUNNER~1` (the smoke base directory is now resolved with `realpathSync.native`).
+- The Docker image was not rebuilt or started for this candidate (Docker daemon unavailable). `docs/install/agent.md` still documents `Expand-Archive`; it is expected to work on ordinary Windows installations, but was not re-verified after the runner image change.
+- The final version/documentation commit must pass all three CI jobs before the manual Release workflow publishes v0.11.1.
 
 ### 2026-10-05 — v0.11.0 candidate
 
