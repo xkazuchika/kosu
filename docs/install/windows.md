@@ -3,7 +3,7 @@
 ## 必要なもの
 
 - Windows x64、書き込み可能なローカルフォルダー
-- [Node.js](https://nodejs.org/en/download) 22.22以上。まずは22系の対応版を選んでください。npmも同梱されています。
+- [Node.js](https://nodejs.org/en/download) 22.22以上。26系（LTS）を推奨します。npmも同梱されています。
 - npmパッケージとSQLiteのネイティブ部品をダウンロードできるネットワーク
 - ChromeやEdgeなどのChromium系ブラウザ
 

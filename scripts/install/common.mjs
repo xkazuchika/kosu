@@ -29,7 +29,7 @@ export function checkRuntime(version = process.versions.node) {
     (Number(match[1]) === 22 && Number(match[2]) < 22)
   ) {
     throw new Error(
-      "Node.js 22.22以上が必要です。Node.js 22系の対応版を導入して、もう一度実行してください。",
+      "Node.js 22.22以上が必要です。Node.js 26系（LTS）を導入して、もう一度実行してください。",
     );
   }
 }

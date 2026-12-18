@@ -1,4 +1,4 @@
-FROM node:22-slim AS base
+FROM node:26-slim AS base
 
 ENV KOSU_DATA_DIR=/data
 
