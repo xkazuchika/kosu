@@ -70,5 +70,10 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.28.2"
     }
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true,
+    "esbuild": false,
+    "fsevents": false
   }
 }
