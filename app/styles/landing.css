@@ -1,0 +1,355 @@
+.landing {
+  --paper: #f3f6f4;
+  --grid: #cfe0da;
+  --grid-strong: #a9c7be;
+  --ink: #1f2d4d;
+  --pencil: #5b6472;
+  --today: #d9a63a;
+
+  background: var(--paper);
+  color: var(--ink);
+  font-family:
+    "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  /* 日本語を文節で折り返す（対応ブラウザのみ） */
+  word-break: auto-phrase;
+}
+
+.landing-num {
+  font-family:
+    "BIZ UDGothic", "BIZ UDPGothic", "Hiragino Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.landing-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* 方眼の2×2マスのうち3マスを塗った印 */
+.landing-mark {
+  width: 1.125rem;
+  height: 1.125rem;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 0 / calc(50% - 1px)
+      calc(50% - 1px) no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 100% / calc(50% - 1px)
+      calc(50% - 1px) no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 100% 100% / calc(50% - 1px)
+      calc(50% - 1px) no-repeat;
+  outline: 1px solid var(--grid-strong);
+  outline-offset: 1px;
+}
+
+.landing-title {
+  margin: 0;
+  font-size: clamp(2rem, 1.4rem + 3vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+.landing-lead {
+  margin-bottom: 0;
+  max-width: 36em;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.95;
+}
+
+.landing-hint {
+  margin-bottom: 0;
+  color: var(--pencil);
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+
+.landing-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.75rem;
+  border-radius: 2px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 var(--grid-strong);
+  transition:
+    box-shadow 120ms ease,
+    transform 120ms ease;
+}
+
+.landing-action:hover {
+  box-shadow: 2px 2px 0 var(--grid-strong);
+  transform: translate(2px, 2px);
+}
+
+.landing-action:focus-visible {
+  outline: 3px solid var(--today);
+  outline-offset: 3px;
+}
+
+/* 勤務表 */
+.landing-sheet {
+  margin-left: 0;
+  margin-right: 0;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid var(--grid-strong);
+  background: #fff;
+}
+
+.landing-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+  color: var(--pencil);
+  font-size: 0.875rem;
+}
+
+.landing-sheet-head > span:first-child {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.landing-grid {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  height: clamp(9rem, 22vw, 14rem);
+  border-top: 1px solid var(--grid);
+  border-right: 1px solid var(--grid);
+  /* 1時間ごとの横線 */
+  background-image: linear-gradient(to top, var(--grid) 1px, transparent 1px);
+  background-size: 100% 10%;
+  background-position: 0 100%;
+}
+
+.landing-day {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-left: 1px solid var(--grid);
+  border-bottom: 1px solid var(--grid-strong);
+}
+
+.landing-day[data-fifth] {
+  border-right: 1px solid var(--grid-strong);
+  margin-right: -1px;
+}
+
+.landing-day[data-weekend] {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    rgb(169 199 190 / 0.35) 4px 5px
+  );
+}
+
+.landing-day[data-today]::after {
+  content: "";
+  position: absolute;
+  inset: -6px -1px auto;
+  height: 4px;
+  background: var(--today);
+}
+
+.landing-plan {
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 18%;
+  border: 1px dashed var(--ink);
+  border-bottom: 0;
+  opacity: 0.45;
+}
+
+.landing-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  width: 64%;
+  height: 100%;
+  transform-origin: bottom;
+  animation: landing-grow 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 32ms);
+}
+
+.landing-bar > span {
+  display: block;
+  flex: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+@keyframes landing-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.landing-axis {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  margin-top: 0.375rem;
+  color: var(--pencil);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* 時間の軸に沿った注記 */
+.landing-notes {
+  position: relative;
+  height: 3.75rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.landing-notes > li {
+  position: absolute;
+  top: 0;
+  left: calc(var(--at) * 100%);
+  padding-top: 1.25rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.landing-notes > li::before {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  left: 50%;
+  width: 1px;
+  height: 0.875rem;
+  background: var(--ink);
+}
+
+.landing-notes > li:first-child {
+  transform: translateX(-0.5px);
+}
+
+.landing-notes > li:first-child::before {
+  left: 0;
+}
+
+.landing-notes > li:last-child {
+  transform: translateX(calc(-100% + 0.5px));
+}
+
+.landing-notes > li:last-child::before {
+  left: auto;
+  right: 0;
+}
+
+.landing-notes > li[data-today] {
+  font-weight: 700;
+}
+
+.landing-notes > li[data-today]::before {
+  width: 3px;
+  background: var(--today);
+}
+
+.landing-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0.875rem 0 0;
+  border-top: 1px solid var(--grid);
+  color: var(--pencil);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.landing-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.landing-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.landing-swatch[data-plan] {
+  border: 1px dashed var(--ink);
+  opacity: 0.6;
+}
+
+.landing-foot {
+  max-width: 40em;
+  color: var(--pencil);
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+
+@media (max-width: 639px) {
+  .landing-sheet {
+    padding: 1rem 0.75rem 0.875rem;
+  }
+
+  .landing-notes {
+    height: auto;
+    margin-top: 0.75rem;
+    padding-left: 0;
+  }
+
+  .landing-notes > li,
+  .landing-notes > li:first-child,
+  .landing-notes > li:last-child {
+    position: relative;
+    top: auto;
+    left: auto;
+    padding: 0 0 0 0.875rem;
+    white-space: normal;
+    transform: none;
+  }
+
+  .landing-notes > li + li {
+    margin-top: 0.25rem;
+  }
+
+  .landing-notes > li::before,
+  .landing-notes > li:first-child::before,
+  .landing-notes > li:last-child::before {
+    top: 0.3em;
+    left: 0;
+    right: auto;
+    height: 0.9em;
+  }
+
+  .landing-notes > li::after {
+    content: "（" attr(data-day) "日）";
+    color: var(--pencil);
+    font-weight: 400;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-bar {
+    animation: none;
+  }
+
+  .landing-action {
+    transition: none;
+  }
+
+  .landing-action:hover {
+    transform: none;
+  }
+}
