@@ -15,19 +15,25 @@ concurrency:
 
 jobs:
   windows-install:
-    name: Windows installation smoke (Node.js ${{ matrix.node }})
+    name: Windows installation smoke (Node.js ${{ matrix.label }})
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # 26: recommended baseline; 22.22.0: supported minimum
-        node: ["26", "22.22.0"]
+        include:
+          # Recommended baseline from .node-version
+          - label: recommended
+            node-version-file: .node-version
+          # Supported minimum
+          - label: "22.22.0"
+            node-version: "22.22.0"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.node-version }}
+          node-version-file: ${{ matrix.node-version-file }}
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
@@ -36,7 +42,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: windows-install-diagnostics-node-${{ matrix.node }}
+          name: windows-install-diagnostics-node-${{ matrix.label }}
           path: test-results/install-smoke/
           if-no-files-found: ignore
           retention-days: 7
@@ -48,7 +54,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "26"
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev
@@ -65,7 +71,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "26"
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
