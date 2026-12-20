@@ -22,14 +22,12 @@ export const projectRoot = path.resolve(
 export const sampleSecret = "change-me-to-a-random-32-character-secret";
 
 export function checkRuntime(version = process.versions.node) {
+  // SQLite部品（better-sqlite3 12.11.1）が対応を表明しているのは26系まで。27系以降は
+  // 事前ビルド済みの部品がない場合にC++のビルド環境を求められるため、26系に限定する。
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  if (
-    !match ||
-    Number(match[1]) < 22 ||
-    (Number(match[1]) === 22 && Number(match[2]) < 22)
-  ) {
+  if (!match || Number(match[1]) !== 26) {
     throw new Error(
-      "Node.js 22.22以上が必要です。Node.js 26系（LTS）を導入して、もう一度実行してください。",
+      `Node.js 26系が必要です（現在: ${version}）。Node.js 26系（LTS）を導入して、もう一度実行してください。`,
     );
   }
 }

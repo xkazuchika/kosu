@@ -6,7 +6,7 @@ Application code lives in `app/`: route modules in `routes/`, shared UI in `comp
 
 ## Build, Test, and Development Commands
 
-- `npm install` installs dependencies; Node.js 22.22 or newer is required; Node.js 26 is the recommended baseline for development, CI, and Docker, pinned in `.node-version` (CI reads it).
+- `npm install` installs dependencies; Node.js 26.x is required (`engines` `^26.0.0`) for development, CI, Docker, and Windows installation, pinned in `.node-version` (CI reads it). The upper bound follows the Node.js versions `better-sqlite3` supports; keep the Dockerfile and the installer check in `scripts/install/common.mjs` in step.
 - `npm run dev` applies migrations, then starts the React Router development server.
 - `npm run build` creates the production client and server bundles.
 - `npm start` serves the completed build from `build/server/index.js`.

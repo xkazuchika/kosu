@@ -348,7 +348,7 @@ try {
       ),
       1,
     );
-    assert.ok(missing.includes("Node.js 22.22"));
+    assert.ok(missing.includes("Node.js 26系"));
   }
   assert.ok(!allOutput.includes(env.KOSU_SESSION_SECRET));
   writeFileSync(

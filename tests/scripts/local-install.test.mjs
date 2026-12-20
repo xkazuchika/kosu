@@ -47,13 +47,18 @@ afterEach(() => {
 });
 
 describe("local installation configuration", () => {
-  test.each(["18.20.0", "22.21.9", "22.22.0-rc.1", "invalid"])(
-    "rejects unsupported Node.js %s",
-    (version) => {
-      expect(() => checkRuntime(version)).toThrow("Node.js 22.22以上");
-    },
-  );
-  test.each(["22.22.0", "22.23.0", "24.0.0", "26.10.0"])(
+  test.each([
+    "18.20.0",
+    "22.22.0",
+    "24.15.0",
+    "25.9.0",
+    "27.0.0",
+    "26.0.0-rc.1",
+    "invalid",
+  ])("rejects unsupported Node.js %s", (version) => {
+    expect(() => checkRuntime(version)).toThrow("Node.js 26系が必要です");
+  });
+  test.each(["26.0.0", "26.10.0", "26.15.1"])(
     "accepts Node.js %s",
     (version) => {
       expect(() => checkRuntime(version)).not.toThrow();

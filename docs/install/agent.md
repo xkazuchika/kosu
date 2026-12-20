@@ -81,7 +81,7 @@ ZIPのトップフォルダー名はGitHubが決めます。展開結果から `
 
 ### 2. 共通の導入処理を使う
 
-Windows直接起動ではNode.js 22.22以上を確認し、[Windowsの手動ガイド](windows.md)の準備・起動を使います。エージェントが待機不要でバッチを実行する場合は、そのプロセスだけ `KOSU_NO_PAUSE=1` を指定できます。
+Windows直接起動ではNode.js 26系を確認し、[Windowsの手動ガイド](windows.md)の準備・起動を使います。エージェントが待機不要でバッチを実行する場合は、そのプロセスだけ `KOSU_NO_PAUSE=1` を指定できます。
 
 ```bat
 set KOSU_NO_PAUSE=1

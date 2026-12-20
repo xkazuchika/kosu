@@ -15,7 +15,7 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Automated Quality Gates
 
-- [ ] `npm ci` succeeds from the committed lockfile on Node.js 22.22 or newer.
+- [ ] `npm ci` succeeds from the committed lockfile on Node.js 26.
 - [ ] `npm test` passes.
 - [ ] `npm run typecheck` passes.
 - [ ] `npm run lint` passes.
