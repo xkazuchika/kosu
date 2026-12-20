@@ -139,7 +139,25 @@ KOSU_DATA_DIR=/var/lib/kosu npm run db:migrate
 
 ## 主な画面
 
-公開用スクリーンショットは今後追加予定です。現時点では、ローカルでデモデータを投入して以下の画面を確認できます。
+デモデータ（`npm run db:seed:demo`）を入れた画面です。
+
+**ダッシュボード**：今日の入力、今月の予定・実績、次に見るべきことをまとめて確認します。
+
+![ダッシュボード](docs/images/dashboard.png)
+
+**日別工数実績入力**：その日の総稼働時間と、案件ごとの実績工数を1回の保存で入力します。
+
+![日別工数実績入力](docs/images/daily-work-log.png)
+
+**月次予定工数入力（管理者）**：担当者×案件の月次予定と、稼働可能時間に対する余力を確認します。
+
+![月次予定工数入力](docs/images/monthly-plans.png)
+
+**予定工数対実績工数**：月次予定と実績の差を、担当者・案件ごとに確認します。
+
+![予定工数対実績工数](docs/images/planned-vs-actual.png)
+
+画面の一覧:
 
 - ダッシュボード
 - 日別工数実績入力
@@ -265,7 +283,7 @@ npx tsx scripts/check-foreign-keys.ts /var/lib/kosu/kosu.sqlite
 npm run db:seed:demo
 ```
 
-本番環境 (`NODE_ENV=production`) では実行できません。
+当月の案件別予定と稼働可能時間、月初から昨日までの平日の実績工数（1日だけ未割当を残した例を含む）を入れます。すでにあるデータは上書きしないため、繰り返し実行できます。本番環境 (`NODE_ENV=production`) では実行できません。
 
 デモデータ投入後は、次のアカウントでログインできます。
 

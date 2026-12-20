@@ -32,6 +32,12 @@ import {
 } from "../app/db/repositories/workspace";
 import { projectAssignments, projects } from "../app/db/schema";
 import { hashPassword } from "../app/lib/password";
+import {
+  getCalendarDate,
+  getCalendarMonth,
+  isWeekendDate,
+  listMonthDates,
+} from "../app/lib/time";
 
 async function seed() {
   if (process.env.NODE_ENV === "production") {
@@ -67,8 +73,6 @@ async function seed() {
     });
   }
 
-  void admin;
-
   const memberEmail = "member@example.com";
   let member = findMemberByEmail(db, memberEmail);
 
@@ -103,8 +107,42 @@ async function seed() {
       effortBudgetHours: 320,
     },
   ];
-  const month = new Date().toISOString().slice(0, 7);
-  const workDate = `${month}-01`;
+  // 「今日」はワークスペースと同じタイムゾーンで決める。
+  const timeZone = "Asia/Tokyo";
+  const now = new Date();
+  const month = getCalendarMonth(now, timeZone);
+  const today = getCalendarDate(now, timeZone);
+
+  // 担当者ごとの案件別の月次予定と、平日1日あたりの実績の配分（5日周期）。
+  const people = [
+    {
+      person: member,
+      capacityHours: 160,
+      plans: { WEBSITE: 80, CONSULT: 40, INTERNAL: 24 },
+      daily: {
+        WEBSITE: [5, 4, 6, 5, 3],
+        CONSULT: [2, 3, 1, 2, 4],
+        INTERNAL: [1, 1, 1, 1, 1],
+      },
+    },
+    {
+      person: admin,
+      capacityHours: 160,
+      plans: { WEBSITE: 24, CONSULT: 64, INTERNAL: 40 },
+      daily: {
+        WEBSITE: [1, 2, 1, 0, 2],
+        CONSULT: [4, 3, 5, 5, 3],
+        INTERNAL: [3, 3, 2, 3, 3],
+      },
+    },
+  ] as const;
+  const notes = {
+    WEBSITE: "画面の実装とレビュー",
+    CONSULT: "業務ヒアリングと資料作成",
+    INTERNAL: "定例会議・事務作業",
+  } as const;
+
+  const projectsByCode = new Map<string, typeof projects.$inferSelect>();
 
   for (const definition of projectDefinitions) {
     const { code } = definition;
@@ -131,68 +169,90 @@ async function seed() {
         .get();
     }
 
-    const existing = db
-      .select()
-      .from(projectAssignments)
-      .where(
-        and(
-          eq(projectAssignments.memberId, member.id),
-          eq(projectAssignments.projectId, project.id),
-        ),
-      )
-      .get();
+    projectsByCode.set(code, project);
 
-    if (!existing) {
-      createProjectAssignment(db, {
-        memberId: member.id,
-        projectId: project.id,
-        assignmentRole: "Engineer",
-      });
+    for (const { person, plans } of people) {
+      const existing = db
+        .select()
+        .from(projectAssignments)
+        .where(
+          and(
+            eq(projectAssignments.memberId, person.id),
+            eq(projectAssignments.projectId, project.id),
+          ),
+        )
+        .get();
+
+      if (!existing) {
+        createProjectAssignment(db, {
+          memberId: person.id,
+          projectId: project.id,
+          assignmentRole: "Engineer",
+        });
+      }
+
+      if (!findMonthlyPlan(db, person.id, project.id, month, "Engineer")) {
+        createMonthlyPlan(db, {
+          memberId: person.id,
+          projectId: project.id,
+          month,
+          assignmentRole: "Engineer",
+          plannedHours: plans[code],
+          hourlyCostRateSnapshot: person.hourlyCostRate,
+        });
+      }
     }
+  }
 
-    if (!findMonthlyPlan(db, member.id, project.id, month, "Engineer")) {
-      createMonthlyPlan(db, {
-        memberId: member.id,
-        projectId: project.id,
+  // 月初から昨日までの平日に実績を入れる。今日は未入力のまま残す。
+  const pastWeekdays = listMonthDates(month).filter(
+    (date) => date < today && !isWeekendDate(date),
+  );
+  // 直近から2番目の平日は、総稼働に対して0.5hを未割当のままにして警告の例を作る。
+  const unbalancedDate = pastWeekdays.at(-2);
+
+  for (const { person, capacityHours, daily } of people) {
+    if (!findCapacityByMemberAndMonth(db, person.id, month)) {
+      createMemberMonthlyCapacity(db, {
+        memberId: person.id,
         month,
-        assignmentRole: "Engineer",
-        plannedHours: code === "INTERNAL" ? 24 : 48,
-        hourlyCostRateSnapshot: member.hourlyCostRate,
+        capacityHours,
       });
     }
-  }
 
-  if (!findCapacityByMemberAndMonth(db, member.id, month)) {
-    createMemberMonthlyCapacity(db, {
-      memberId: member.id,
-      month,
-      capacityHours: 160,
-    });
-  }
+    pastWeekdays.forEach((workDate, index) => {
+      const hoursByCode = projectDefinitions.map(({ code }) => ({
+        code,
+        hours: daily[code][index % 5],
+      }));
+      const allocated = hoursByCode.reduce((sum, { hours }) => sum + hours, 0);
+      const unbalanced = person.id === member.id && workDate === unbalancedDate;
 
-  const websiteProject = db
-    .select()
-    .from(projects)
-    .where(eq(projects.code, "WEBSITE"))
-    .get();
-  let workLog = findDailyWorkLogByMemberAndDate(db, member.id, workDate);
+      let workLog = findDailyWorkLogByMemberAndDate(db, person.id, workDate);
 
-  if (!workLog) {
-    workLog = createDailyWorkLog(db, {
-      memberId: member.id,
-      workDate,
-      totalWorkingHours: 8,
-    });
-  }
+      if (!workLog) {
+        workLog = createDailyWorkLog(db, {
+          memberId: person.id,
+          workDate,
+          totalWorkingHours: unbalanced ? allocated + 0.5 : allocated,
+        });
+      }
 
-  if (websiteProject && listAllocationsByWorkLog(db, workLog.id).length === 0) {
-    createEffortAllocation(db, {
-      dailyWorkLogId: workLog.id,
-      memberId: member.id,
-      projectId: websiteProject.id,
-      allocatedHours: 8,
-      note: "Demo allocation",
-      hourlyCostRateSnapshot: member.hourlyCostRate,
+      if (listAllocationsByWorkLog(db, workLog.id).length > 0) return;
+
+      for (const { code, hours } of hoursByCode) {
+        const project = projectsByCode.get(code);
+        if (!project || hours === 0) continue;
+
+        createEffortAllocation(db, {
+          dailyWorkLogId: workLog.id,
+          memberId: person.id,
+          projectId: project.id,
+          allocatedHours: hours,
+          note: notes[code],
+          hourlyCostRateSnapshot: person.hourlyCostRate,
+        });
+      }
     });
   }
 
