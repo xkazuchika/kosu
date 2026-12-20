@@ -345,7 +345,8 @@
 
 .entry-form input {
   min-height: 2.75rem;
-  border: 1px solid var(--grid-strong);
+  /* 白地に対して 3:1 を保つ枠 */
+  border: 1px solid #7c9a91;
   border-radius: 2px;
   box-shadow: none;
   color: var(--ink);
@@ -382,6 +383,12 @@
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+}
+
+.entry-status {
+  margin: 0;
+  color: var(--pencil);
+  font-size: 0.8125rem;
 }
 
 .entry-submit {

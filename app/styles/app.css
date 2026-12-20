@@ -20,7 +20,8 @@
   --color-slate-50: #f3f6f4;
   --color-slate-100: #e8efeb;
   --color-slate-200: #cfe0da;
-  --color-slate-300: #a9c7be;
+  /* 入力欄・ボタンの枠。白地に対して 3:1 を保つ */
+  --color-slate-300: #7c9a91;
   --color-slate-400: #7d8a94;
   --color-slate-500: #5b6472;
   --color-slate-600: #475166;
@@ -121,6 +122,8 @@
   color-scheme: light;
   font-family: var(--font-sans);
   letter-spacing: 0.02em;
+  /* 日本語を文節で折り返す（対応ブラウザのみ） */
+  word-break: auto-phrase;
 }
 
 body {
@@ -153,6 +156,6 @@ table,
       calc(50% - 1px) no-repeat,
     linear-gradient(currentColor, currentColor) 100% 100% / calc(50% - 1px)
       calc(50% - 1px) no-repeat;
-  outline: 1px solid var(--color-slate-300);
+  outline: 1px solid #a9c7be;
   outline-offset: 1px;
 }

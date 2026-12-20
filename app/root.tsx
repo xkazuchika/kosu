@@ -9,6 +9,8 @@ import {
 
 import type { Route } from "./+types/root";
 
+import { EntryLayout } from "~/components/entry-layout";
+
 import "./styles/app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -47,17 +49,22 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const message = isRouteErrorResponse(error)
-    ? `${error.status} ${error.statusText}`
-    : "予期しないエラーが発生しました";
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const status = isRouteErrorResponse(error) ? error.status : 500;
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-white">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-white/10 p-8 shadow-2xl">
-        <p className="text-sm font-medium text-sky-200">kosu</p>
-        <h1 className="mt-3 text-3xl font-semibold">エラー</h1>
-        <p className="mt-4 text-slate-200">{message}</p>
-      </div>
-    </main>
+    <EntryLayout
+      title={notFound ? "ページが見つかりません" : "エラーが発生しました"}
+      lead={
+        notFound
+          ? "URL が正しいか確認してください。ページが移動または削除された可能性があります。"
+          : "処理を完了できませんでした。時間をおいて、もう一度開いてください。続く場合は管理者に連絡してください。"
+      }
+    >
+      <p className="entry-status font-num">エラーコード {status}</p>
+      <a className="landing-action entry-submit mt-6" href="/">
+        トップページへ戻る
+      </a>
+    </EntryLayout>
   );
 }

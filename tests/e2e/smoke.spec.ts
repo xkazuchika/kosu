@@ -324,5 +324,7 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
 
   const obsoletePreviewResponse = await page.goto("/reports/resource-planning");
   expect(obsoletePreviewResponse?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "エラー" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "ページが見つかりません" }),
+  ).toBeVisible();
 });
