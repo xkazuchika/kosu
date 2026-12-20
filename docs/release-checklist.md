@@ -8,8 +8,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.14.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.14.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Version: v0.14.1
+- Commit: the main-branch commit containing this version and `docs/releases/v0.14.1.md`; exact SHA is recorded in GitHub Actions and the release tag.
 - Verification date: 2026-12-20
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
@@ -102,6 +102,13 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-20 — v0.14.1 candidate
+
+- Bug fix: the dashboard compared Drizzle `.get()` results (which return `undefined` when no row exists) with `null`, so today's entry status was always true. The member/admin "today" card showed 完了 without input, and the administrator team input count included members without entries. A regression test covers before/after creating today's work log and fails on the previous code.
+- Also includes the expanded demo seed (current-month plans and weekday actuals up to yesterday, idempotent), README screenshots in `docs/images/`, user/installation guide corrections for the setup flow, the removal of the unbuilt command-menu requirement from `ui-ux`, Prettier formatting of main specs, and `.prettierignore`. No database migration, configuration or authorization change since v0.14.0; app-only rollback to v0.14.0 is possible.
+- Local (Node.js 26.15.1): 67 files / 418 tests, typecheck, lint and Chromium E2E passed. All 16 main specs pass `openspec validate --all --strict`.
+- Commit `000a99c` passed Quality gate, Browser smoke and Windows installation smoke. The final version/documentation commit must pass all three before the manual Release workflow publishes v0.14.1.
 
 ### 2026-12-20 — v0.14.0 candidate
 
