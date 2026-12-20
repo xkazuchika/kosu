@@ -8,9 +8,9 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.11.1
-- Commit: the main-branch commit containing this version and `docs/releases/v0.11.1.md`; exact SHA is recorded in GitHub Actions and the release tag.
-- Verification date: 2026-12-18
+- Version: v0.12.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.12.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Verification date: 2026-12-20
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
 ## Automated Quality Gates
@@ -101,6 +101,15 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-20 — v0.12.0 candidate
+
+- Redesigns the landing, login, and initial setup screens (shared `EntryLayout`, `app/styles/landing.css`); the landing page now offers only setup before setup and only login afterwards. Authenticated application screens are unchanged. Login/setup form field names, labels, and button names are unchanged, so the E2E flow and installation smoke selectors still apply.
+- The entry screens load BIZ UDGothic/BIZ UDPGothic from Google Fonts, the same external-font pattern the app already uses for Inter; without network access they fall back to OS Japanese fonts.
+- Includes the Node.js 26 recommended baseline, `.node-version`, npm 12 `allowScripts`, and the ESLint `.remember/` exclusion committed after v0.11.1. No database migration or configuration change since v0.11.1; app-only rollback to v0.11.1 with the same data is possible (rebuild the v0.11.1 Docker image).
+- Local (Node.js 26.15 / npm 11.21.3 via mise): 67 files / 415 tests, typecheck, lint, production build, and Chromium E2E passed. Production-build screenshots at 1280×900 and 390×844 covered the landing page before and after setup, login including the failed-login alert and focus ring, and initial setup.
+- Docker evidence is the 2026-12-19 `node:26-slim` Colima run recorded above; the Dockerfile has not changed since.
+- Landing redesign commit `c301b53` passed Quality gate, Browser smoke, and Windows installation smoke on Node.js 26 and 22.22.0 in CI. The final version/documentation commit must pass all four jobs before the manual Release workflow publishes v0.12.0.
 
 ### 2026-12-18 — v0.11.1 candidate
 
