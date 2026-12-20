@@ -32,7 +32,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-現在のComposeはソースからビルドします。`healthy` になったら `http://localhost:3000` を開き、ワークスペースと管理者を設定します。standalone Composeを使う環境では `docker-compose` に読み替えます。
+現在のComposeはソースからビルドします。`healthy` になったら `http://localhost:3000` を開き、トップページの「初期セットアップを始める」からワークスペースと管理者を設定します。standalone Composeを使う環境では `docker-compose` に読み替えます。
 
 ```bash
 docker compose logs --tail 50 kosu

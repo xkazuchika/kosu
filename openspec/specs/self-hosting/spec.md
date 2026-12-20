@@ -244,7 +244,7 @@ The system SHALL provide a Windows startup entry for a prepared application that
 
 ### Requirement: Agent installation from public or local sources
 
-The system SHALL provide copyable agent prompts and an agent-facing installation guide for both a public repository URL and an already acquired local folder. The public-URL prompt SHALL instruct the agent to acquire an identified stable release using Git when available or a release source archive otherwise, check that the selected release includes the required installation guide, and follow the same installation and startup entries as manual users. Installation instructions SHALL respect the user's selected method and environment restrictions.
+The system SHALL provide copyable agent prompts and an agent-facing installation guide for both a public repository URL and an already acquired local folder. Both prompts SHALL direct the agent to follow the same installation and startup entries as manual users.
 
 #### Scenario: Agent starts with only a public repository URL
 
@@ -252,23 +252,31 @@ The system SHALL provide copyable agent prompts and an agent-facing installation
 - **THEN** the prompt guides the agent to identify a stable release, acquire it into a new destination, read its installation guide, prepare configuration, and start and verify the application
 - **AND** the agent completion report identifies the selected version, method, access URL, data location, and stop and restart procedures
 
-#### Scenario: Git is unavailable
-
-- **WHEN** the agent acquires a release on a machine without Git
-- **THEN** the guide provides an archive download and extraction path for the same identified release
-- **AND** the agent does not require Git solely to perform installation
-
 #### Scenario: Repository is already acquired
 
 - **WHEN** a user provides the local-folder prompt in an existing clone or extracted archive
 - **THEN** the prompt guides the agent to use that folder and its installation guide without replacing it with another download
 - **AND** existing configuration and data are preserved
 
+### Requirement: Agent release acquisition
+
+The public-URL prompt SHALL instruct the agent to acquire an identified stable release using Git when available or a release source archive otherwise, and to check that the selected release includes the required installation guide before installing.
+
+#### Scenario: Git is unavailable
+
+- **WHEN** the agent acquires a release on a machine without Git
+- **THEN** the guide provides an archive download and extraction path for the same identified release
+- **AND** the agent does not require Git solely to perform installation
+
 #### Scenario: Stable release lacks the installation entries
 
 - **WHEN** the selected stable release does not contain the guide or startup entries required by the prompt
 - **THEN** the instructions direct the agent to report the version mismatch and an available next step
 - **AND** the agent does not silently switch to an unreleased main branch or announce successful installation
+
+### Requirement: Agent installation respects environment restrictions
+
+Agent installation instructions SHALL respect the user's selected method and environment restrictions.
 
 #### Scenario: Docker is prohibited or execution is blocked
 

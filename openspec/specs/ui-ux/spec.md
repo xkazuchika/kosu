@@ -362,6 +362,18 @@ The system SHALL keep repeated planning and actual-entry workflows efficient for
 - **WHEN** spreadsheet-like keyboard behavior is added to a planning grid
 - **THEN** the system keeps the behavior accessible, tested, and non-destructive, with ordinary form submission still available
 
+### Requirement: Error page guidance
+The system SHALL explain errors in Japanese with a next step instead of showing only a status code.
+
+#### Scenario: Visitor opens a missing page
+- **WHEN** a visitor opens a URL that does not match any page
+- **THEN** the system responds with status 404, states in Japanese that the page was not found, suggests checking the URL, and links to the landing page
+
+#### Scenario: Unexpected error occurs
+- **WHEN** a page fails with an unexpected error
+- **THEN** the system states in Japanese that the request could not be completed, suggests retrying later or contacting an administrator, and links to the landing page
+- **AND** the page does not display internal error details
+
 ## Future Scope (v0.3+)
 
 - UI patterns for financial reporting and profitability analysis are outside the v0.2 public scope.

@@ -2,7 +2,7 @@
 
 The current public scope is defined by `openspec/specs/`.
 
-`openspec/changes/archive/` contains historical change artifacts from earlier MVP planning and implementation. Archived artifacts may mention features that are no longer part of the current public scope, including financial reporting, gross-profit reporting, full resource planning, and other future work.
+`openspec/changes/archive/` contains historical change artifacts from earlier MVP planning and implementation. Archived artifacts may describe behavior that was later replaced, or features outside the current public scope such as general financial or accounting reports, profit forecasts, and full resource planning. Administrator-only direct-labor cost review (`project-financial-control`, `project-cost-closing`) is part of the current scope; see the main specs for its limits.
 
 For release decisions, use these sources in order:
 
