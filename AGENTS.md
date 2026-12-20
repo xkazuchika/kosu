@@ -37,7 +37,7 @@ Application code lives in `app/`: route modules in `routes/`, shared UI in `comp
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript/TSX with two-space indentation. Prettier enforces semicolons, double quotes, and trailing commas. Many existing code files predate Prettier, so format the files you touch rather than reformatting the whole repository. `.prettierignore` excludes generated Drizzle metadata, `.remember/`, and the OpenSpec archive. ESLint includes TypeScript and React Hooks rules. Use kebab-case filenames, PascalCase components, and camelCase functions/variables. Follow dotted and dynamic route naming, such as `reports.project-financials.tsx` and `projects.$id.tsx`. Prefer the `~/*` application import alias.
+Use TypeScript/TSX with two-space indentation. Prettier enforces semicolons, double quotes, and trailing commas. The repository is fully formatted and CI runs `npx prettier --check .`, so run `npx prettier --write` on changed files before committing. Formatting-only commits are listed in `.git-blame-ignore-revs`. `.prettierignore` excludes generated Drizzle metadata, `.remember/`, and the OpenSpec archive. ESLint includes TypeScript and React Hooks rules. Use kebab-case filenames, PascalCase components, and camelCase functions/variables. Follow dotted and dynamic route naming, such as `reports.project-financials.tsx` and `projects.$id.tsx`. Prefer the `~/*` application import alias.
 
 ## Testing Guidelines
 
