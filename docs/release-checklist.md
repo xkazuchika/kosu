@@ -8,8 +8,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.12.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.12.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Version: v0.13.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.13.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
 - Verification date: 2026-12-20
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
@@ -85,6 +85,7 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Current Dependency Review
 
+- 2026-12-20: The required runtime is now Node.js 26.x (`engines` `^26.0.0`; the Windows installer accepts only major 26). The upper bound follows `better-sqlite3` 12.11.1, whose `engines` lists Node.js up to 26.x; on later majors without a prebuilt binding npm falls back to `node-gyp` and needs Visual Studio on Windows. Revisit when a `better-sqlite3` release supports the next LTS (Node.js 28). TypeScript 7.1.2 remains blocked by `typescript-eslint` 8.76.0 (`<6.1.0`), and `better-sqlite3` 13.2.0 still has no install script while shipping `binding.gyp`, so npm's implicit `node-gyp rebuild` applies on npm 10 and 11 alike.
 - 2026-12-19: Node.js 26 (Active LTS until 2027-10-20, end of life 2029-04-30) became the recommended baseline; Node.js 22 reaches end of life on 2027-04-30. The supported minimum remains 22.22. CI runs Quality gate and Browser smoke on Node.js 26 and Windows installation smoke on both 26 and 22.22.0. The Dockerfile uses `node:26-slim` (Node.js 26.15.1 / npm 11.21.3); a local Colima build loaded `better-sqlite3`, applied migrations on a fresh volume, passed the foreign-key check, showed the setup screen, and stayed healthy after a container restart.
 - 2026-12-18: npm 12 (bundled with Node.js 26) blocks dependency install scripts not covered by `allowScripts`, which left `better-sqlite3` without its native binding. `package.json` now approves `better-sqlite3@12.11.1` (pinned) and denies `esbuild` and `fsevents`, whose scripts are not needed for build or tests. When updating `better-sqlite3`, re-run `npm install-scripts approve better-sqlite3` so the pinned entry matches. npm 10 (Node.js 22) ignores the field. On local Node.js 26.15 / npm 12.2.3, tests, typecheck, lint, build, fresh-database migration, Chromium E2E and installation smoke passed.
 - 2026-12-17: Full `npm audit` reported 30 advisories (3 critical, 10 high, 17 moderate), including production advisories in `react-router` 8.3.0 and Express transitive dependencies (`proxy-addr`, `body-parser`, `compression`, `qs`, `semver`). React Router was updated to `8.5.5`, development tooling to Vite 8.4.4, Vitest 5.1.2, jsdom 31.3.0 and current ESLint/typescript-eslint, and the lockfile was regenerated. An `overrides` entry replaces `esbuild` under `@esbuild-kit/core-utils` (via `drizzle-kit`) with `^0.28.2`; fresh-database `db:migrate` and the foreign-key check pass with it. Full and production audits both report 0 vulnerabilities.
@@ -101,6 +102,14 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-20 — v0.13.0 candidate
+
+- Runtime requirement change only: Node.js 26.x is required; no application behavior, database migration, or configuration change since v0.12.0. App-only rollback to v0.12.0 (Node.js 22.22 or newer) with the same data is possible.
+- CI now runs one Windows installation smoke on `.node-version` (26); the 22.22.0 job was removed. The smoke still checks the missing-Node.js message, now `Node.js 26系`.
+- Local (Node.js 26.15.1): 67 files / 417 tests (including the version check rejecting 18, 22, 24, 25, 27, and a 26 prerelease), typecheck, and lint passed. Exactly Node.js 26.0.0 is not exercised; CI uses the latest 26.x.
+- The Dockerfile is unchanged since the 2026-12-19 `node:26-slim` verification.
+- The final version/documentation commit must pass Quality gate, Browser smoke, and Windows installation smoke before the manual Release workflow publishes v0.13.0.
 
 ### 2026-12-20 — v0.12.0 candidate
 
