@@ -1,5 +1,6 @@
 import type { Route } from "./+types/home";
 
+import { entryFontLinks } from "~/components/entry-layout";
 import { LandingPage } from "~/components/landing-page";
 import { createDatabaseConnection } from "~/db/client";
 import { isSetupComplete } from "~/services/auth";
@@ -12,12 +13,7 @@ export const meta: Route.MetaFunction = () => [
   },
 ];
 
-export const links: Route.LinksFunction = () => [
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@700&family=BIZ+UDPGothic:wght@400;700&display=swap",
-  },
-];
+export const links: Route.LinksFunction = () => entryFontLinks;
 
 export const loader = async () => {
   const { db, sqlite } = createDatabaseConnection();

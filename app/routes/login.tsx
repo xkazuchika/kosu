@@ -1,13 +1,20 @@
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/login";
 
-import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { EntryLayout, entryFontLinks } from "~/components/entry-layout";
 import { Field, Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { logWarn } from "~/lib/log";
-import { authenticateMember, createMemberSession, isSetupComplete } from "~/services/auth";
-import { getClientKeyFromRequest, isLoginThrottled, recordLoginFailure } from "~/services/login-rate-limit";
+import {
+  authenticateMember,
+  createMemberSession,
+  isSetupComplete,
+} from "~/services/auth";
+import {
+  getClientKeyFromRequest,
+  isLoginThrottled,
+  recordLoginFailure,
+} from "~/services/login-rate-limit";
 import { setSessionCookie } from "~/services/session";
 
 export const loader = async () => {
@@ -36,7 +43,11 @@ export const action = async ({ request }: Route.ActionArgs) => {
     const clientKey = getClientKeyFromRequest(request);
 
     if (isLoginThrottled(clientKey)) {
-      logWarn("auth.login_throttled", "ログイン試行がレート制限により拒否されました", { clientKey });
+      logWarn(
+        "auth.login_throttled",
+        "ログイン試行がレート制限により拒否されました",
+        { clientKey },
+      );
       return new Response("Too Many Requests", { status: 429 });
     }
 
@@ -47,7 +58,9 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
     if (!member) {
       recordLoginFailure(clientKey);
-      logWarn("auth.login_failed", "ログイン認証に失敗しました", { emailDomain: emailDomainOf(email) });
+      logWarn("auth.login_failed", "ログイン認証に失敗しました", {
+        emailDomain: emailDomainOf(email),
+      });
       return { error: "メールアドレスまたはパスワードが正しくありません。" };
     }
 
@@ -63,6 +76,8 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
 export const meta: Route.MetaFunction = () => [{ title: "ログイン | kosu" }];
 
+export const links: Route.LinksFunction = () => entryFontLinks;
+
 function emailDomainOf(email: string) {
   const atIndex = email.lastIndexOf("@");
 
@@ -71,30 +86,23 @@ function emailDomainOf(email: string) {
 
 export default function Login({ actionData }: Route.ComponentProps) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>kosu にログイン</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {actionData?.error ? (
-            <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
-              {actionData.error}
-            </p>
-          ) : null}
-          <Form method="post" className="space-y-4">
-            <Field label="メールアドレス">
-              <Input name="email" type="email" required />
-            </Field>
-            <Field label="パスワード">
-              <Input name="password" type="password" required />
-            </Field>
-            <Button type="submit" variant="primary" className="w-full">
-              ログイン
-            </Button>
-          </Form>
-        </CardContent>
-      </Card>
-    </div>
+    <EntryLayout title="ログイン" error={actionData?.error}>
+      <Form method="post" className="space-y-5">
+        <Field label="メールアドレス">
+          <Input name="email" type="email" autoComplete="username" required />
+        </Field>
+        <Field label="パスワード">
+          <Input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </Field>
+        <button type="submit" className="landing-action entry-submit">
+          ログイン
+        </button>
+      </Form>
+    </EntryLayout>
   );
 }

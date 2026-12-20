@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import "~/styles/landing.css";
+import { Wordmark } from "~/components/entry-layout";
 
 type LandingPageProps = {
   setupComplete: boolean;
@@ -77,8 +77,7 @@ export function LandingPage({ setupComplete }: LandingPageProps) {
     <main className="landing min-h-screen">
       <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-5 pt-8 pb-10 sm:px-8 sm:pt-12">
         <p className="landing-wordmark" aria-label="kosu">
-          <span className="landing-mark" aria-hidden="true" />
-          kosu
+          <Wordmark />
         </p>
 
         <section className="mt-14 max-w-2xl sm:mt-20">

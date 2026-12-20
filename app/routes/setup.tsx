@@ -1,12 +1,15 @@
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/setup";
 
-import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { EntryLayout, entryFontLinks } from "~/components/entry-layout";
 import { Field, Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { normalizeTimeZone } from "~/lib/time";
-import { setupWorkspace, isSetupComplete, createMemberSession } from "~/services/auth";
+import {
+  setupWorkspace,
+  isSetupComplete,
+  createMemberSession,
+} from "~/services/auth";
 import { setSessionCookie } from "~/services/session";
 
 export const loader = async () => {
@@ -33,10 +36,18 @@ export const action = async ({ request }: Route.ActionArgs) => {
     }
 
     const workspaceName = String(formData.get("workspaceName") ?? "").trim();
-    const defaultTimezone = String(formData.get("defaultTimezone") ?? "").trim();
-    const administratorName = String(formData.get("administratorName") ?? "").trim();
-    const administratorEmail = String(formData.get("administratorEmail") ?? "").trim();
-    const administratorPassword = String(formData.get("administratorPassword") ?? "");
+    const defaultTimezone = String(
+      formData.get("defaultTimezone") ?? "",
+    ).trim();
+    const administratorName = String(
+      formData.get("administratorName") ?? "",
+    ).trim();
+    const administratorEmail = String(
+      formData.get("administratorEmail") ?? "",
+    ).trim();
+    const administratorPassword = String(
+      formData.get("administratorPassword") ?? "",
+    );
     const normalizedTimezone = normalizeTimeZone(defaultTimezone);
 
     if (
@@ -45,11 +56,16 @@ export const action = async ({ request }: Route.ActionArgs) => {
       !administratorEmail ||
       administratorPassword.length < 8
     ) {
-      return { error: "すべての必須項目を入力してください。パスワードは8文字以上です。" };
+      return {
+        error:
+          "すべての必須項目を入力してください。パスワードは8文字以上です。",
+      };
     }
 
     if (!normalizedTimezone) {
-      return { error: "有効なタイムゾーンを入力してください（例: Asia/Tokyo）。" };
+      return {
+        error: "有効なタイムゾーンを入力してください（例: Asia/Tokyo）。",
+      };
     }
 
     const { administrator } = await setupWorkspace(db, {
@@ -66,7 +82,10 @@ export const action = async ({ request }: Route.ActionArgs) => {
       headers: { "Set-Cookie": setSessionCookie(session.id) },
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "Setup is already complete") {
+    if (
+      error instanceof Error &&
+      error.message === "Setup is already complete"
+    ) {
       return redirect("/login");
     }
 
@@ -80,41 +99,52 @@ export const meta: Route.MetaFunction = () => [
   { title: "初期セットアップ | kosu" },
 ];
 
+export const links: Route.LinksFunction = () => entryFontLinks;
+
 export default function Setup({ actionData }: Route.ComponentProps) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>kosu 初期セットアップ</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {actionData?.error ? (
-            <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
-              {actionData.error}
-            </p>
-          ) : null}
-          <Form method="post" className="space-y-4">
-            <Field label="ワークスペース名">
-              <Input name="workspaceName" required />
-            </Field>
-            <Field label="タイムゾーン">
-              <Input name="defaultTimezone" defaultValue="Asia/Tokyo" required />
-            </Field>
-            <Field label="管理者氏名">
-              <Input name="administratorName" required />
-            </Field>
-            <Field label="管理者メールアドレス">
-              <Input name="administratorEmail" type="email" required />
-            </Field>
-            <Field label="管理者パスワード">
-              <Input name="administratorPassword" type="password" minLength={8} required />
-            </Field>
-            <Button type="submit" variant="primary" className="w-full">
-              セットアップを完了する
-            </Button>
-          </Form>
-        </CardContent>
-      </Card>
-    </div>
+    <EntryLayout
+      title="初期セットアップ"
+      lead="ワークスペースと最初の管理者を登録します。ワークスペース名とタイムゾーンは、あとから設定画面で変更できます。"
+      error={actionData?.error}
+    >
+      <Form method="post" className="space-y-8">
+        <fieldset className="entry-group">
+          <legend>ワークスペース</legend>
+          <Field label="ワークスペース名">
+            <Input name="workspaceName" required />
+          </Field>
+          <Field label="タイムゾーン" help="例: Asia/Tokyo">
+            <Input name="defaultTimezone" defaultValue="Asia/Tokyo" required />
+          </Field>
+        </fieldset>
+        <fieldset className="entry-group">
+          <legend>管理者</legend>
+          <Field label="管理者氏名">
+            <Input name="administratorName" autoComplete="name" required />
+          </Field>
+          <Field label="管理者メールアドレス">
+            <Input
+              name="administratorEmail"
+              type="email"
+              autoComplete="email"
+              required
+            />
+          </Field>
+          <Field label="管理者パスワード" help="8文字以上">
+            <Input
+              name="administratorPassword"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+          </Field>
+        </fieldset>
+        <button type="submit" className="landing-action entry-submit">
+          セットアップを完了する
+        </button>
+      </Form>
+    </EntryLayout>
   );
 }
