@@ -95,6 +95,48 @@ describe("dashboard", () => {
     expect(Array.isArray(data.assignedProjects)).toBe(true);
   });
 
+  test("today's input is reported only after a work log exists for today", async () => {
+    const cookie = await setupAndLogin(dataDir, "password123");
+    const loadDashboard = async () =>
+      (await (dashboardLoader as unknown as RouteLoaderHandler)({
+        request: new Request("http://localhost/dashboard", {
+          headers: { Cookie: cookie },
+        }),
+        context: buildContext(),
+      })) as {
+        today: string;
+        todayInput: { hasEntry: boolean; totalWorkingHours: number };
+        teamInputStatus: { total: number; withEntry: number };
+      };
+
+    const before = await loadDashboard();
+    expect(before.todayInput).toMatchObject({
+      hasEntry: false,
+      totalWorkingHours: 0,
+    });
+    expect(before.teamInputStatus.withEntry).toBe(0);
+
+    const connection = createDatabaseConnection();
+    const admin = connection.db
+      .select()
+      .from(members)
+      .where(eq(members.email, "admin@example.com"))
+      .get()!;
+    createDailyWorkLog(connection.db, {
+      memberId: admin.id,
+      workDate: before.today,
+      totalWorkingHours: 8,
+    });
+    connection.sqlite.close();
+
+    const after = await loadDashboard();
+    expect(after.todayInput).toMatchObject({
+      hasEntry: true,
+      totalWorkingHours: 8,
+    });
+    expect(after.teamInputStatus.withEntry).toBe(1);
+  });
+
   test("admin dashboard exposes operational project summaries without financial summary", async () => {
     const cookie = await setupAndLogin(dataDir, "password123");
 

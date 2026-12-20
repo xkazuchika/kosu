@@ -167,7 +167,7 @@ export const loader = async ({
       today,
       currentMonth,
       todayInput: {
-        hasEntry: todayLog !== null,
+        hasEntry: todayLog !== undefined,
         totalWorkingHours: todayLog?.totalWorkingHours ?? 0,
         allocatedHours: todayLog
           ? listAllocationsByWorkLog(db, todayLog.id).reduce(
@@ -216,7 +216,7 @@ export const loader = async ({
       return {
         memberId: m.id,
         displayName: m.displayName,
-        hasEntry: log !== null,
+        hasEntry: log !== undefined,
         hasIncompleteAllocation: log
           ? log.totalWorkingHours -
               listAllocationsByWorkLog(db, log.id).reduce(
