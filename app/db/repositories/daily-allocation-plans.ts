@@ -12,31 +12,61 @@ export type DailyAllocationPlanInsert = {
   plannedHours: number;
 };
 
-export type DailyAllocationPlanUpdate = Partial<Pick<DailyAllocationPlanInsert, "plannedHours">>;
+export type DailyAllocationPlanUpdate = Partial<
+  Pick<DailyAllocationPlanInsert, "plannedHours">
+>;
 
-export function listDailyAllocationPlansByMemberAndMonth(db: KosuDatabase, memberId: string, month: string) {
+export function listDailyAllocationPlansByMemberAndMonth(
+  db: KosuDatabase,
+  memberId: string,
+  month: string,
+) {
   return db
     .select()
     .from(dailyAllocationPlans)
-    .where(and(eq(dailyAllocationPlans.memberId, memberId), like(dailyAllocationPlans.planDate, `${month}%`)))
-    .orderBy(asc(dailyAllocationPlans.planDate), asc(dailyAllocationPlans.projectId))
+    .where(
+      and(
+        eq(dailyAllocationPlans.memberId, memberId),
+        like(dailyAllocationPlans.planDate, `${month}%`),
+      ),
+    )
+    .orderBy(
+      asc(dailyAllocationPlans.planDate),
+      asc(dailyAllocationPlans.projectId),
+    )
     .all();
 }
 
-export function listDailyAllocationPlansByMonth(db: KosuDatabase, month: string) {
+export function listDailyAllocationPlansByMonth(
+  db: KosuDatabase,
+  month: string,
+) {
   return db
     .select()
     .from(dailyAllocationPlans)
     .where(like(dailyAllocationPlans.planDate, `${month}%`))
-    .orderBy(asc(dailyAllocationPlans.memberId), asc(dailyAllocationPlans.planDate), asc(dailyAllocationPlans.projectId))
+    .orderBy(
+      asc(dailyAllocationPlans.memberId),
+      asc(dailyAllocationPlans.planDate),
+      asc(dailyAllocationPlans.projectId),
+    )
     .all();
 }
 
-export function listDailyAllocationPlansByMemberAndDate(db: KosuDatabase, memberId: string, planDate: string) {
+export function listDailyAllocationPlansByMemberAndDate(
+  db: KosuDatabase,
+  memberId: string,
+  planDate: string,
+) {
   return db
     .select()
     .from(dailyAllocationPlans)
-    .where(and(eq(dailyAllocationPlans.memberId, memberId), eq(dailyAllocationPlans.planDate, planDate)))
+    .where(
+      and(
+        eq(dailyAllocationPlans.memberId, memberId),
+        eq(dailyAllocationPlans.planDate, planDate),
+      ),
+    )
     .orderBy(asc(dailyAllocationPlans.projectId))
     .all();
 }
@@ -60,8 +90,16 @@ export function findDailyAllocationPlan(
     .get();
 }
 
-export function upsertDailyAllocationPlan(db: KosuDatabase, input: DailyAllocationPlanInsert) {
-  const existing = findDailyAllocationPlan(db, input.memberId, input.planDate, input.projectId);
+export function upsertDailyAllocationPlan(
+  db: KosuDatabase,
+  input: DailyAllocationPlanInsert,
+) {
+  const existing = findDailyAllocationPlan(
+    db,
+    input.memberId,
+    input.planDate,
+    input.projectId,
+  );
 
   if (existing) {
     return db
@@ -86,7 +124,11 @@ export function upsertDailyAllocationPlan(db: KosuDatabase, input: DailyAllocati
 }
 
 export function deleteDailyAllocationPlan(db: KosuDatabase, id: string) {
-  return db.delete(dailyAllocationPlans).where(eq(dailyAllocationPlans.id, id)).returning().get();
+  return db
+    .delete(dailyAllocationPlans)
+    .where(eq(dailyAllocationPlans.id, id))
+    .returning()
+    .get();
 }
 
 export function deleteDailyAllocationPlanByMemberDateProject(
@@ -108,27 +150,45 @@ export function deleteDailyAllocationPlanByMemberDateProject(
     .get();
 }
 
-export function aggregateDailyAllocationPlanTotalsByDate(db: KosuDatabase, memberId: string, month: string) {
+export function aggregateDailyAllocationPlanTotalsByDate(
+  db: KosuDatabase,
+  memberId: string,
+  month: string,
+) {
   return db
     .select({
       planDate: dailyAllocationPlans.planDate,
       totalPlannedHours: sql<number>`sum(${dailyAllocationPlans.plannedHours})`,
     })
     .from(dailyAllocationPlans)
-    .where(and(eq(dailyAllocationPlans.memberId, memberId), like(dailyAllocationPlans.planDate, `${month}%`)))
+    .where(
+      and(
+        eq(dailyAllocationPlans.memberId, memberId),
+        like(dailyAllocationPlans.planDate, `${month}%`),
+      ),
+    )
     .groupBy(dailyAllocationPlans.planDate)
     .orderBy(asc(dailyAllocationPlans.planDate))
     .all();
 }
 
-export function aggregateDailyAllocationPlanTotalsByProject(db: KosuDatabase, memberId: string, month: string) {
+export function aggregateDailyAllocationPlanTotalsByProject(
+  db: KosuDatabase,
+  memberId: string,
+  month: string,
+) {
   return db
     .select({
       projectId: dailyAllocationPlans.projectId,
       totalPlannedHours: sql<number>`sum(${dailyAllocationPlans.plannedHours})`,
     })
     .from(dailyAllocationPlans)
-    .where(and(eq(dailyAllocationPlans.memberId, memberId), like(dailyAllocationPlans.planDate, `${month}%`)))
+    .where(
+      and(
+        eq(dailyAllocationPlans.memberId, memberId),
+        like(dailyAllocationPlans.planDate, `${month}%`),
+      ),
+    )
     .groupBy(dailyAllocationPlans.projectId)
     .orderBy(asc(dailyAllocationPlans.projectId))
     .all();

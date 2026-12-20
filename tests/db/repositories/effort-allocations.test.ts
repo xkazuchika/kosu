@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { KosuDatabase } from "../../../app/db/client";
 import type { DatabaseConnection } from "../../../app/db/client";
 import { createDailyWorkLog } from "../../../app/db/repositories/daily-work-logs";
-import { createEffortAllocation, listAllocationsByWorkLog } from "../../../app/db/repositories/effort-allocations";
+import {
+  createEffortAllocation,
+  listAllocationsByWorkLog,
+} from "../../../app/db/repositories/effort-allocations";
 import { createMember } from "../../../app/db/repositories/members";
 import { createProject } from "../../../app/db/repositories/projects";
 import { createTask } from "../../../app/db/repositories/tasks";
@@ -31,8 +34,16 @@ describe("effort allocations repository", () => {
       passwordHash: "hash",
       hourlyCostRate: 5000,
     });
-    const project = createProject(db, { code: "PRJ-001", name: "Website", projectType: "billable" });
-    const log = createDailyWorkLog(db, { memberId: member.id, workDate: "2026-07-05", totalWorkingHours: 8 });
+    const project = createProject(db, {
+      code: "PRJ-001",
+      name: "Website",
+      projectType: "billable",
+    });
+    const log = createDailyWorkLog(db, {
+      memberId: member.id,
+      workDate: "2026-07-05",
+      totalWorkingHours: 8,
+    });
 
     const allocation = createEffortAllocation(db, {
       dailyWorkLogId: log.id,
@@ -47,10 +58,22 @@ describe("effort allocations repository", () => {
   });
 
   test("create allocation with optional task", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    const project = createProject(db, { code: "PRJ-001", name: "Website", projectType: "billable" });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    const project = createProject(db, {
+      code: "PRJ-001",
+      name: "Website",
+      projectType: "billable",
+    });
     const task = createTask(db, { projectId: project.id, name: "Design" });
-    const log = createDailyWorkLog(db, { memberId: member.id, workDate: "2026-07-05", totalWorkingHours: 8 });
+    const log = createDailyWorkLog(db, {
+      memberId: member.id,
+      workDate: "2026-07-05",
+      totalWorkingHours: 8,
+    });
 
     createEffortAllocation(db, {
       dailyWorkLogId: log.id,

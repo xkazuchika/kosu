@@ -811,7 +811,9 @@ describe("daily work logs and allocations", () => {
     });
     lockForm.set("intent", "confirmEffort");
     await (periodLocksAction as unknown as RouteActionHandler)({
-      request: buildRequest(lockForm, cookie), params: {}, context: buildContext(),
+      request: buildRequest(lockForm, cookie),
+      params: {},
+      context: buildContext(),
     });
 
     connection = createDatabaseConnection();
@@ -1442,7 +1444,9 @@ describe("daily work logs and allocations", () => {
     });
     lockForm.set("intent", "confirmEffort");
     await (periodLocksAction as unknown as RouteActionHandler)({
-      request: buildRequest(lockForm, cookie), params: {}, context: buildContext(),
+      request: buildRequest(lockForm, cookie),
+      params: {},
+      context: buildContext(),
     });
 
     const formData = buildSaveDayForm({ totalWorkingHours: 8 });
@@ -2177,7 +2181,9 @@ describe("unified daily entry", () => {
     });
     lockForm.set("intent", "confirmEffort");
     await (periodLocksAction as unknown as RouteActionHandler)({
-      request: buildRequest(lockForm, cookie), params: {}, context: buildContext(),
+      request: buildRequest(lockForm, cookie),
+      params: {},
+      context: buildContext(),
     });
 
     const form = new FormData();
@@ -2308,7 +2314,9 @@ describe("copy previous day effort", () => {
     });
     lockForm.set("intent", "confirmEffort");
     await (periodLocksAction as unknown as RouteActionHandler)({
-      request: buildRequest(lockForm, cookie), params: {}, context: buildContext(),
+      request: buildRequest(lockForm, cookie),
+      params: {},
+      context: buildContext(),
     });
 
     await expect(
@@ -2583,7 +2591,10 @@ describe("weekly entry and member effort context", () => {
       .set({ role: "member", hourlyCostRate: 5000 })
       .where(eq(members.id, member.id))
       .run();
-    setEffortConfirmed(connection.db, { month: "2026-07", actorMemberId: member.id });
+    setEffortConfirmed(connection.db, {
+      month: "2026-07",
+      actorMemberId: member.id,
+    });
     connection.sqlite.close();
 
     const response = await (workLogDateLoader as unknown as RouteLoaderHandler)(

@@ -1,4 +1,7 @@
-import { startMonthlyEffortReview, confirmMonthlyEffortClose } from "../../app/services/monthly-effort-close";
+import {
+  startMonthlyEffortReview,
+  confirmMonthlyEffortClose,
+} from "../../app/services/monthly-effort-close";
 // @vitest-environment node
 
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -107,7 +110,10 @@ describe("monthly cost close lifecycle", () => {
       isProtected: false,
     });
     startMonthlyEffortReview(db, { month: "2026-07", actorMemberId: admin.id });
-    confirmMonthlyEffortClose(db, { month: "2026-07", actorMemberId: admin.id });
+    confirmMonthlyEffortClose(db, {
+      month: "2026-07",
+      actorMemberId: admin.id,
+    });
     startMonthlyCostReview(db, {
       month: "2026-07",
       actorMemberId: admin.id,
@@ -143,7 +149,11 @@ describe("monthly cost close lifecycle", () => {
 
     const close = getMonthlyCostCloseState(db, "2026-07").close!;
     expect(close.status).toBe("open");
-    expect(listMonthlyCostCloseEvents(db, close.id).filter(event => !event.eventType.startsWith("effort_"))).toMatchObject([
+    expect(
+      listMonthlyCostCloseEvents(db, close.id).filter(
+        (event) => !event.eventType.startsWith("effort_"),
+      ),
+    ).toMatchObject([
       {
         eventType: "entered_review",
         previousStatus: "open",
@@ -264,7 +274,10 @@ describe("monthly cost close lifecycle", () => {
       actorMemberId: member.id,
     });
     startMonthlyEffortReview(db, { month: "2026-07", actorMemberId: admin.id });
-    confirmMonthlyEffortClose(db, { month: "2026-07", actorMemberId: admin.id });
+    confirmMonthlyEffortClose(db, {
+      month: "2026-07",
+      actorMemberId: admin.id,
+    });
     startMonthlyCostReview(db, {
       month: "2026-07",
       actorMemberId: admin.id,
@@ -345,7 +358,10 @@ describe("monthly cost approval", () => {
       actorMemberId: member.id,
     });
     startMonthlyEffortReview(db, { month: "2026-07", actorMemberId: admin.id });
-    confirmMonthlyEffortClose(db, { month: "2026-07", actorMemberId: admin.id });
+    confirmMonthlyEffortClose(db, {
+      month: "2026-07",
+      actorMemberId: admin.id,
+    });
     startMonthlyCostReview(db, { month: "2026-07", actorMemberId: admin.id });
     const close = getMonthlyCostCloseState(db, "2026-07").close!;
     connection.sqlite.exec(`
@@ -388,7 +404,10 @@ describe("monthly cost approval", () => {
       actorMemberId: member.id,
     });
     startMonthlyEffortReview(db, { month: "2026-07", actorMemberId: admin.id });
-    confirmMonthlyEffortClose(db, { month: "2026-07", actorMemberId: admin.id });
+    confirmMonthlyEffortClose(db, {
+      month: "2026-07",
+      actorMemberId: admin.id,
+    });
     startMonthlyCostReview(db, { month: "2026-07", actorMemberId: admin.id });
     approveMonthlyCostClose(db, {
       month: "2026-07",
@@ -443,7 +462,10 @@ describe("monthly cost approval", () => {
       actorMemberId: member.id,
     });
     startMonthlyEffortReview(db, { month: "2026-07", actorMemberId: admin.id });
-    confirmMonthlyEffortClose(db, { month: "2026-07", actorMemberId: admin.id });
+    confirmMonthlyEffortClose(db, {
+      month: "2026-07",
+      actorMemberId: admin.id,
+    });
     startMonthlyCostReview(db, { month: "2026-07", actorMemberId: admin.id });
     invalidateSubmittedMonthlyEffort(db, {
       memberId: member.id,

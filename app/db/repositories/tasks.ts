@@ -13,7 +13,12 @@ export type TaskInsert = {
 export type TaskUpdate = Partial<TaskInsert>;
 
 export function listTasksByProject(db: KosuDatabase, projectId: string) {
-  return db.select().from(tasks).where(eq(tasks.projectId, projectId)).orderBy(asc(tasks.name)).all();
+  return db
+    .select()
+    .from(tasks)
+    .where(eq(tasks.projectId, projectId))
+    .orderBy(asc(tasks.name))
+    .all();
 }
 
 export function findTaskById(db: KosuDatabase, id: string) {
@@ -38,11 +43,21 @@ export function updateTask(db: KosuDatabase, id: string, input: TaskUpdate) {
 }
 
 export function archiveTask(db: KosuDatabase, id: string, archivedAt: string) {
-  return db.update(tasks).set({ isArchived: true, archivedAt }).where(eq(tasks.id, id)).returning().get();
+  return db
+    .update(tasks)
+    .set({ isArchived: true, archivedAt })
+    .where(eq(tasks.id, id))
+    .returning()
+    .get();
 }
 
 export function unarchiveTask(db: KosuDatabase, id: string) {
-  return db.update(tasks).set({ isArchived: false, archivedAt: null }).where(eq(tasks.id, id)).returning().get();
+  return db
+    .update(tasks)
+    .set({ isArchived: false, archivedAt: null })
+    .where(eq(tasks.id, id))
+    .returning()
+    .get();
 }
 
 export function listActiveTasksByProject(db: KosuDatabase, projectId: string) {

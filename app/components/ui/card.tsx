@@ -8,7 +8,10 @@ type ContainerProps = HTMLAttributes<HTMLDivElement> & {
 
 export function Card({ children, className, ...props }: ContainerProps) {
   return (
-    <section className={cn("rounded-sm border border-slate-200 bg-white", className)} {...props}>
+    <section
+      className={cn("rounded-sm border border-slate-200 bg-white", className)}
+      {...props}
+    >
       {children}
     </section>
   );
@@ -16,7 +19,10 @@ export function Card({ children, className, ...props }: ContainerProps) {
 
 export function CardHeader({ children, className, ...props }: ContainerProps) {
   return (
-    <div className={cn("border-b border-slate-200 px-5 py-3.5", className)} {...props}>
+    <div
+      className={cn("border-b border-slate-200 px-5 py-3.5", className)}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -24,7 +30,10 @@ export function CardHeader({ children, className, ...props }: ContainerProps) {
 
 export function CardTitle({ children, className, ...props }: ContainerProps) {
   return (
-    <h2 className={cn("text-base font-bold text-slate-900", className)} {...props}>
+    <h2
+      className={cn("text-base font-bold text-slate-900", className)}
+      {...props}
+    >
       {children}
     </h2>
   );

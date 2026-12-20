@@ -13,7 +13,12 @@ export type WorkspaceInsert = {
 export type WorkspaceUpdate = Partial<WorkspaceInsert>;
 
 export function findWorkspace(db: KosuDatabase) {
-  return db.select().from(workspaceSettings).orderBy(desc(workspaceSettings.createdAt)).limit(1).get();
+  return db
+    .select()
+    .from(workspaceSettings)
+    .orderBy(desc(workspaceSettings.createdAt))
+    .limit(1)
+    .get();
 }
 
 export function createWorkspace(db: KosuDatabase, input: WorkspaceInsert) {
@@ -28,7 +33,11 @@ export function createWorkspace(db: KosuDatabase, input: WorkspaceInsert) {
     .get();
 }
 
-export function updateWorkspace(db: KosuDatabase, id: string, input: WorkspaceUpdate) {
+export function updateWorkspace(
+  db: KosuDatabase,
+  id: string,
+  input: WorkspaceUpdate,
+) {
   return db
     .update(workspaceSettings)
     .set({

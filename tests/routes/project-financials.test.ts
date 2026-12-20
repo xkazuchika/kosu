@@ -15,13 +15,20 @@ import { createMonthlyPlan } from "../../app/db/repositories/monthly-plans";
 import { createProject } from "../../app/db/repositories/projects";
 import { members } from "../../app/db/schema";
 import { loader as projectFinancialLoader } from "../../app/routes/reports.project-financials";
-import { buildContext, setupAndLogin, type RouteLoaderHandler } from "./helpers";
+import {
+  buildContext,
+  setupAndLogin,
+  type RouteLoaderHandler,
+} from "./helpers";
 
 let dataDir: string;
 let originalDataDir: string | undefined;
 
 function tempDataDir() {
-  return path.join(os.tmpdir(), `kosu-project-financials-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  return path.join(
+    os.tmpdir(),
+    `kosu-project-financials-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
 }
 
 beforeEach(() => {
@@ -45,9 +52,19 @@ afterEach(() => {
 describe("project financial review route", () => {
   test("administrator receives snapshot-based project financial metrics", async () => {
     const cookie = await setupAndLogin(dataDir, "password123");
-    const connection = createDatabaseConnection(resolveDatabaseConfig().databaseUrl);
-    const admin = connection.db.select().from(members).where(eq(members.email, "admin@example.com")).get()!;
-    connection.db.update(members).set({ hourlyCostRate: 1_000 }).where(eq(members.id, admin.id)).run();
+    const connection = createDatabaseConnection(
+      resolveDatabaseConfig().databaseUrl,
+    );
+    const admin = connection.db
+      .select()
+      .from(members)
+      .where(eq(members.email, "admin@example.com"))
+      .get()!;
+    connection.db
+      .update(members)
+      .set({ hourlyCostRate: 1_000 })
+      .where(eq(members.id, admin.id))
+      .run();
     const project = createProject(connection.db, {
       code: "PRJ-001",
       name: "Website",
@@ -62,7 +79,11 @@ describe("project financial review route", () => {
       plannedHours: 10,
       hourlyCostRateSnapshot: 1_000,
     });
-    const workLog = createDailyWorkLog(connection.db, { memberId: admin.id, workDate: "2026-07-15", totalWorkingHours: 8 });
+    const workLog = createDailyWorkLog(connection.db, {
+      memberId: admin.id,
+      workDate: "2026-07-15",
+      totalWorkingHours: 8,
+    });
     createEffortAllocation(connection.db, {
       dailyWorkLogId: workLog.id,
       memberId: admin.id,
@@ -72,11 +93,25 @@ describe("project financial review route", () => {
     });
     connection.sqlite.close();
 
-    const response = await (projectFinancialLoader as unknown as RouteLoaderHandler)({
-      request: new Request("http://localhost/reports/project-financials?month=2026-07", { headers: { Cookie: cookie } }),
+    const response = await (
+      projectFinancialLoader as unknown as RouteLoaderHandler
+    )({
+      request: new Request(
+        "http://localhost/reports/project-financials?month=2026-07",
+        { headers: { Cookie: cookie } },
+      ),
       context: buildContext(),
     });
-    const row = (response as { rows: { monthlyPlanned: { knownCost: number }; monthlyActual: { knownCost: number }; remainingLaborCostBudget: number; targetLaborGrossProfit: number }[] }).rows[0];
+    const row = (
+      response as {
+        rows: {
+          monthlyPlanned: { knownCost: number };
+          monthlyActual: { knownCost: number };
+          remainingLaborCostBudget: number;
+          targetLaborGrossProfit: number;
+        }[];
+      }
+    ).rows[0];
 
     expect(row.monthlyPlanned.knownCost).toBe(10_000);
     expect(row.monthlyActual.knownCost).toBe(8_000);
@@ -89,7 +124,10 @@ describe("project financial review route", () => {
 
     await expect(
       (projectFinancialLoader as unknown as RouteLoaderHandler)({
-        request: new Request("http://localhost/reports/project-financials?month=2026-07", { headers: { Cookie: cookie } }),
+        request: new Request(
+          "http://localhost/reports/project-financials?month=2026-07",
+          { headers: { Cookie: cookie } },
+        ),
         context: buildContext(),
       }),
     ).rejects.toMatchObject({ status: 403 });

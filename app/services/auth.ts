@@ -1,12 +1,25 @@
 import type { KosuDatabase } from "~/db/client";
-import { createMember, findActiveMemberByEmail, findMemberById } from "~/db/repositories/members";
-import { createSession, deleteExpiredSessions, deleteSession, findSessionById } from "~/db/repositories/sessions";
+import {
+  createMember,
+  findActiveMemberByEmail,
+  findMemberById,
+} from "~/db/repositories/members";
+import {
+  createSession,
+  deleteExpiredSessions,
+  deleteSession,
+  findSessionById,
+} from "~/db/repositories/sessions";
 import { findWorkspace, createWorkspace } from "~/db/repositories/workspace";
 import { logWarn } from "~/lib/log";
 import { hashPassword, verifyPassword } from "~/lib/password";
 import { normalizeTimeZone } from "~/lib/time";
 
-import { clearSessionCookie, getSessionCookie, setSessionCookie } from "./session";
+import {
+  clearSessionCookie,
+  getSessionCookie,
+  setSessionCookie,
+} from "./session";
 
 export type SetupInput = {
   workspaceName: string;
@@ -77,7 +90,8 @@ export async function authenticateMember(db: KosuDatabase, input: LoginInput) {
   return member;
 }
 
-const DUMMY_PASSWORD_HASH = "$2b$10$GAiTlWReg3uXDed3dBsTiOMC5tHi8brEmbtuyhLhkN9Zi0safa/dm";
+const DUMMY_PASSWORD_HASH =
+  "$2b$10$GAiTlWReg3uXDed3dBsTiOMC5tHi8brEmbtuyhLhkN9Zi0safa/dm";
 
 export function createMemberSession(db: KosuDatabase, memberId: string) {
   deleteExpiredSessions(db);
@@ -125,7 +139,9 @@ export function requireAuth(db: KosuDatabase, request: Request) {
   const member = getSessionMember(db, request);
 
   if (!member) {
-    logWarn("auth.unauthenticated", "未認証のリクエストを拒否しました", { path: requestPath(request) });
+    logWarn("auth.unauthenticated", "未認証のリクエストを拒否しました", {
+      path: requestPath(request),
+    });
     throw new Response("Unauthorized", { status: 401 });
   }
 

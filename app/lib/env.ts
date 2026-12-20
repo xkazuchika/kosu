@@ -4,7 +4,9 @@ export type KosuEnv = {
   KOSU_SESSION_SECRET?: string;
 };
 
-export function validateProductionConfig(env: KosuEnv = process.env): { ok: true } | { ok: false; missing: string[] } {
+export function validateProductionConfig(
+  env: KosuEnv = process.env,
+): { ok: true } | { ok: false; missing: string[] } {
   if (env.NODE_ENV !== "production") {
     return { ok: true };
   }

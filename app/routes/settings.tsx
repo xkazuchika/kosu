@@ -37,7 +37,9 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
     const formData = await request.formData();
     const displayName = String(formData.get("displayName") ?? "").trim();
-    const defaultTimezone = String(formData.get("defaultTimezone") ?? "").trim();
+    const defaultTimezone = String(
+      formData.get("defaultTimezone") ?? "",
+    ).trim();
     const normalizedTimezone = normalizeTimeZone(defaultTimezone);
 
     if (!displayName || !defaultTimezone) {
@@ -45,7 +47,9 @@ export const action = async ({ request }: Route.ActionArgs) => {
     }
 
     if (!normalizedTimezone) {
-      return { error: "有効なタイムゾーンを入力してください（例: Asia/Tokyo）。" };
+      return {
+        error: "有効なタイムゾーンを入力してください（例: Asia/Tokyo）。",
+      };
     }
 
     const workspace = findWorkspace(db);
@@ -54,7 +58,10 @@ export const action = async ({ request }: Route.ActionArgs) => {
       return redirect("/setup");
     }
 
-    updateWorkspace(db, workspace.id, { displayName, defaultTimezone: normalizedTimezone });
+    updateWorkspace(db, workspace.id, {
+      displayName,
+      defaultTimezone: normalizedTimezone,
+    });
 
     return redirect("/settings");
   } finally {
@@ -75,21 +82,35 @@ export default function Settings({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {timezoneWarning ? (
-            <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+            <p
+              className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+              role="alert"
+            >
               {timezoneWarning}
             </p>
           ) : null}
           {actionData?.error ? (
-            <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
+            <p
+              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+              role="alert"
+            >
               {actionData.error}
             </p>
           ) : null}
           <Form method="post" className="space-y-4">
             <Field label="ワークスペース名">
-              <Input name="displayName" defaultValue={workspace.displayName} required />
+              <Input
+                name="displayName"
+                defaultValue={workspace.displayName}
+                required
+              />
             </Field>
             <Field label="デフォルトタイムゾーン">
-              <Input name="defaultTimezone" defaultValue={workspace.defaultTimezone} required />
+              <Input
+                name="defaultTimezone"
+                defaultValue={workspace.defaultTimezone}
+                required
+              />
             </Field>
             <Button type="submit" variant="primary">
               保存する

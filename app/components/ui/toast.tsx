@@ -19,9 +19,14 @@ const toneClasses: Record<ToastTone, string> = {
 
 export function Toast({ children, title, tone = "success" }: ToastProps) {
   return (
-    <div className={cn("rounded-xl border p-4 shadow-lg", toneClasses[tone])} role="status">
+    <div
+      className={cn("rounded-xl border p-4 shadow-lg", toneClasses[tone])}
+      role="status"
+    >
       <p className="text-sm font-semibold">{title}</p>
-      {children ? <div className="mt-1 text-sm leading-6">{children}</div> : null}
+      {children ? (
+        <div className="mt-1 text-sm leading-6">{children}</div>
+      ) : null}
     </div>
   );
 }

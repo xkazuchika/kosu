@@ -5,7 +5,10 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Field, Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
-import { updateMember, withoutMemberFinancials } from "~/db/repositories/members";
+import {
+  updateMember,
+  withoutMemberFinancials,
+} from "~/db/repositories/members";
 import { deleteOtherSessionsForMember } from "~/db/repositories/sessions";
 import { requireAuth } from "~/services/auth";
 import { getSessionCookie } from "~/services/session";
@@ -47,7 +50,11 @@ export const action = async ({ request }: Route.ActionArgs) => {
     updateMember(db, member.id, updates);
 
     if (password) {
-      deleteOtherSessionsForMember(db, member.id, getSessionCookie(request) ?? "");
+      deleteOtherSessionsForMember(
+        db,
+        member.id,
+        getSessionCookie(request) ?? "",
+      );
     }
 
     return redirect("/dashboard");
@@ -56,7 +63,9 @@ export const action = async ({ request }: Route.ActionArgs) => {
   }
 };
 
-export const meta: Route.MetaFunction = () => [{ title: "プロフィール | kosu" }];
+export const meta: Route.MetaFunction = () => [
+  { title: "プロフィール | kosu" },
+];
 
 export default function Profile({ actionData }: Route.ComponentProps) {
   const { member } = useLoaderData<typeof loader>();
@@ -69,13 +78,20 @@ export default function Profile({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
+            <p
+              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+              role="alert"
+            >
               {actionData.error}
             </p>
           ) : null}
           <Form method="post" className="space-y-4">
             <Field label="氏名">
-              <Input name="displayName" defaultValue={member.displayName} required />
+              <Input
+                name="displayName"
+                defaultValue={member.displayName}
+                required
+              />
             </Field>
             <Field label="メールアドレス">
               <Input defaultValue={member.email} disabled />

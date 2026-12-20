@@ -45,7 +45,10 @@ export function recordLoginFailure(clientKey: string) {
     return;
   }
 
-  failuresByClient.set(clientKey, { count: 1, resetAt: now + resolveWindowMs() });
+  failuresByClient.set(clientKey, {
+    count: 1,
+    resetAt: now + resolveWindowMs(),
+  });
 }
 
 export function resetLoginRateLimiter() {

@@ -5,7 +5,12 @@ import { createId } from "~/lib/id";
 import type { KosuDatabase } from "../client";
 import { importJobs } from "../schema";
 
-export type ImportType = "members" | "projects" | "project_assignments" | "member_monthly_capacities" | "monthly_plans";
+export type ImportType =
+  | "members"
+  | "projects"
+  | "project_assignments"
+  | "member_monthly_capacities"
+  | "monthly_plans";
 export type ImportStatus = "previewed" | "committed" | "failed";
 
 export type ImportJobInsert = {
@@ -45,7 +50,11 @@ export function createImportJob(db: KosuDatabase, input: ImportJobInsert) {
     .get();
 }
 
-export function commitImportJob(db: KosuDatabase, id: string, committedAt: string) {
+export function commitImportJob(
+  db: KosuDatabase,
+  id: string,
+  committedAt: string,
+) {
   return db
     .update(importJobs)
     .set({ status: "committed", committedAt })

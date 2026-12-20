@@ -5,7 +5,11 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
-import { resolveBusyTimeoutMs, resolveDatabaseConfig, migrationsFolder } from "./config";
+import {
+  resolveBusyTimeoutMs,
+  resolveDatabaseConfig,
+  migrationsFolder,
+} from "./config";
 import { schema } from "./schema";
 
 export type DatabaseConnection = ReturnType<typeof createDatabaseConnection>;

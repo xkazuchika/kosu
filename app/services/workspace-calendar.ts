@@ -1,6 +1,10 @@
 import type { KosuDatabase } from "~/db/client";
 import { findWorkspace } from "~/db/repositories/workspace";
-import { getCalendarDate, getCalendarMonth, normalizeTimeZone } from "~/lib/time";
+import {
+  getCalendarDate,
+  getCalendarMonth,
+  normalizeTimeZone,
+} from "~/lib/time";
 
 const fallbackTimeZone = "UTC";
 
@@ -18,7 +22,9 @@ export function getWorkspaceCalendarContext(
 ): WorkspaceCalendarContext {
   const workspace = findWorkspace(db);
   const configuredTimeZone = workspace?.defaultTimezone ?? null;
-  const normalizedTimeZone = configuredTimeZone ? normalizeTimeZone(configuredTimeZone) : null;
+  const normalizedTimeZone = configuredTimeZone
+    ? normalizeTimeZone(configuredTimeZone)
+    : null;
   const timeZone = normalizedTimeZone ?? fallbackTimeZone;
   const timezoneWarning =
     configuredTimeZone && !normalizedTimeZone

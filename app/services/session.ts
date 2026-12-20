@@ -18,7 +18,10 @@ function signSession(sessionId: string, secret: string): string {
   return `${sessionId}.${sign(sessionId, secret)}`;
 }
 
-function verifySession(signedValue: string, secret: string): string | undefined {
+function verifySession(
+  signedValue: string,
+  secret: string,
+): string | undefined {
   const separatorIndex = signedValue.lastIndexOf(".");
 
   if (separatorIndex === -1) {
@@ -72,8 +75,17 @@ export function getSessionCookie(request: Request) {
   return undefined;
 }
 
-function serializeCookie(name: string, value: string, options: { maxAge?: number } = {}) {
-  const parts = [`${name}=${encodeURIComponent(value)}`, "Path=/", "HttpOnly", "SameSite=Lax"];
+function serializeCookie(
+  name: string,
+  value: string,
+  options: { maxAge?: number } = {},
+) {
+  const parts = [
+    `${name}=${encodeURIComponent(value)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+  ];
 
   if (isSecureEnvironment()) {
     parts.push("Secure");

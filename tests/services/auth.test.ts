@@ -84,7 +84,10 @@ describe("auth service", () => {
       administratorPassword: "password123",
     });
 
-    const member = await authenticateMember(db, { email: "admin@example.com", password: "password123" });
+    const member = await authenticateMember(db, {
+      email: "admin@example.com",
+      password: "password123",
+    });
     expect(member?.email).toBe("admin@example.com");
   });
 
@@ -97,7 +100,10 @@ describe("auth service", () => {
       administratorPassword: "password123",
     });
 
-    const member = await authenticateMember(db, { email: "admin@example.com", password: "wrong" });
+    const member = await authenticateMember(db, {
+      email: "admin@example.com",
+      password: "wrong",
+    });
     expect(member).toBeNull();
   });
 
@@ -110,18 +116,30 @@ describe("auth service", () => {
       administratorPassword: "password123",
     });
 
-    await authenticateMember(db, { email: "admin@example.com", password: "wrong" });
-    await authenticateMember(db, { email: "unknown@example.com", password: "wrong" });
+    await authenticateMember(db, {
+      email: "admin@example.com",
+      password: "wrong",
+    });
+    await authenticateMember(db, {
+      email: "unknown@example.com",
+      password: "wrong",
+    });
 
     const durations: number[] = [];
 
     for (let i = 0; i < 3; i += 1) {
       const knownStart = performance.now();
-      await authenticateMember(db, { email: "admin@example.com", password: "wrong" });
+      await authenticateMember(db, {
+        email: "admin@example.com",
+        password: "wrong",
+      });
       const knownEnd = performance.now();
 
       const unknownStart = performance.now();
-      await authenticateMember(db, { email: "unknown@example.com", password: "wrong" });
+      await authenticateMember(db, {
+        email: "unknown@example.com",
+        password: "wrong",
+      });
       const unknownEnd = performance.now();
 
       durations.push((unknownEnd - unknownStart) / (knownEnd - knownStart));
@@ -144,7 +162,10 @@ describe("auth service", () => {
     });
 
     const expired = createMemberSession(db, administrator.id);
-    db.update(sessions).set({ expiresAt: "2020-01-01T00:00:00Z" }).where(eq(sessions.id, expired.id)).run();
+    db.update(sessions)
+      .set({ expiresAt: "2020-01-01T00:00:00Z" })
+      .where(eq(sessions.id, expired.id))
+      .run();
 
     const active = createMemberSession(db, administrator.id);
 
@@ -178,7 +199,10 @@ describe("auth service", () => {
     });
 
     const session = createMemberSession(db, administrator.id);
-    db.update(sessions).set({ expiresAt: "2020-01-01T00:00:00Z" }).where(eq(sessions.id, session.id)).run();
+    db.update(sessions)
+      .set({ expiresAt: "2020-01-01T00:00:00Z" })
+      .where(eq(sessions.id, session.id))
+      .run();
 
     const request = createRequestWithSession(session.id);
     const member = getSessionMember(db, request);
@@ -195,7 +219,10 @@ describe("auth service", () => {
     });
 
     const session = createMemberSession(db, administrator.id);
-    db.update(members).set({ isActive: false }).where(eq(members.id, administrator.id)).run();
+    db.update(members)
+      .set({ isActive: false })
+      .where(eq(members.id, administrator.id))
+      .run();
 
     const request = createRequestWithSession(session.id);
     const member = getSessionMember(db, request);
@@ -216,7 +243,10 @@ describe("auth service", () => {
       administratorPassword: "password123",
     });
 
-    db.update(members).set({ role: "member" }).where(eq(members.id, administrator.id)).run();
+    db.update(members)
+      .set({ role: "member" })
+      .where(eq(members.id, administrator.id))
+      .run();
 
     const session = createMemberSession(db, administrator.id);
     const request = createRequestWithSession(session.id);

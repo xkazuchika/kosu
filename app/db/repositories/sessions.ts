@@ -17,7 +17,11 @@ export function findSessionById(db: KosuDatabase, id: string) {
 export function createSession(db: KosuDatabase, input: SessionInsert) {
   return db
     .insert(sessions)
-    .values({ id: createId(), memberId: input.memberId, expiresAt: input.expiresAt })
+    .values({
+      id: createId(),
+      memberId: input.memberId,
+      expiresAt: input.expiresAt,
+    })
     .returning()
     .get();
 }
@@ -30,10 +34,20 @@ export function deleteSessionsForMember(db: KosuDatabase, memberId: string) {
   return db.delete(sessions).where(eq(sessions.memberId, memberId)).run();
 }
 
-export function deleteOtherSessionsForMember(db: KosuDatabase, memberId: string, keepSessionId: string) {
-  return db.delete(sessions).where(and(eq(sessions.memberId, memberId), ne(sessions.id, keepSessionId))).run();
+export function deleteOtherSessionsForMember(
+  db: KosuDatabase,
+  memberId: string,
+  keepSessionId: string,
+) {
+  return db
+    .delete(sessions)
+    .where(and(eq(sessions.memberId, memberId), ne(sessions.id, keepSessionId)))
+    .run();
 }
 
 export function deleteExpiredSessions(db: KosuDatabase) {
-  return db.delete(sessions).where(lt(sessions.expiresAt, new Date().toISOString())).run();
+  return db
+    .delete(sessions)
+    .where(lt(sessions.expiresAt, new Date().toISOString()))
+    .run();
 }

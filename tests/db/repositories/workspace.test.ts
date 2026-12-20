@@ -2,7 +2,10 @@
 
 import { beforeEach, describe, expect, test } from "vitest";
 
-import { createDatabaseConnection, runMigrations } from "../../../app/db/client";
+import {
+  createDatabaseConnection,
+  runMigrations,
+} from "../../../app/db/client";
 import {
   createWorkspace,
   findWorkspace,
@@ -19,7 +22,10 @@ beforeEach(() => {
 
 describe("workspace repository", () => {
   test("create and find workspace", () => {
-    const created = createWorkspace(db, { displayName: "Acme", defaultTimezone: "Asia/Tokyo" });
+    const created = createWorkspace(db, {
+      displayName: "Acme",
+      defaultTimezone: "Asia/Tokyo",
+    });
     expect(created.displayName).toBe("Acme");
 
     const found = findWorkspace(db);
@@ -27,8 +33,13 @@ describe("workspace repository", () => {
   });
 
   test("update workspace", () => {
-    const created = createWorkspace(db, { displayName: "Acme", defaultTimezone: "Asia/Tokyo" });
-    const updated = updateWorkspace(db, created.id, { displayName: "Acme Japan" });
+    const created = createWorkspace(db, {
+      displayName: "Acme",
+      defaultTimezone: "Asia/Tokyo",
+    });
+    const updated = updateWorkspace(db, created.id, {
+      displayName: "Acme Japan",
+    });
     expect(updated.displayName).toBe("Acme Japan");
     expect(updated.defaultTimezone).toBe("Asia/Tokyo");
   });

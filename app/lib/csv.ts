@@ -48,7 +48,11 @@ export function parseCsv(text: string): string[][] {
 const FORMULA_PREFIXES = new Set(["=", "+", "-", "@"]);
 
 export function neutralizeCsvCell(value: string): string {
-  if (value.length > 0 && FORMULA_PREFIXES.has(value[0]) && Number.isNaN(Number(value))) {
+  if (
+    value.length > 0 &&
+    FORMULA_PREFIXES.has(value[0]) &&
+    Number.isNaN(Number(value))
+  ) {
     return `'${value}`;
   }
   return value;
@@ -60,7 +64,11 @@ export function stringifyCsv(rows: string[][]): string {
       cells
         .map((cell) => {
           const neutralized = neutralizeCsvCell(cell);
-          if (neutralized.includes(",") || neutralized.includes('"') || neutralized.includes("\n")) {
+          if (
+            neutralized.includes(",") ||
+            neutralized.includes('"') ||
+            neutralized.includes("\n")
+          ) {
             return `"${neutralized.replace(/"/g, '""')}"`;
           }
           return neutralized;

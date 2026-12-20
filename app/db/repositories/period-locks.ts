@@ -13,7 +13,11 @@ export type PeriodLockInsert = {
 };
 
 export function findPeriodLockByMonth(db: KosuDatabase, month: string) {
-  return db.select().from(periodLocks).where(eq(periodLocks.month, month)).get();
+  return db
+    .select()
+    .from(periodLocks)
+    .where(eq(periodLocks.month, month))
+    .get();
 }
 
 export function listPeriodLocks(db: KosuDatabase) {
@@ -34,22 +38,43 @@ export function createPeriodLock(db: KosuDatabase, input: PeriodLockInsert) {
     .get();
 }
 
-export function lockPeriod(db: KosuDatabase, month: string, lockedByMemberId: string, lockedAt: string) {
+export function lockPeriod(
+  db: KosuDatabase,
+  month: string,
+  lockedByMemberId: string,
+  lockedAt: string,
+) {
   const existing = findPeriodLockByMonth(db, month);
 
   if (existing) {
     return db
       .update(periodLocks)
-      .set({ isLocked: true, lockedByMemberId, lockedAt, unlockedByMemberId: null, unlockedAt: null })
+      .set({
+        isLocked: true,
+        lockedByMemberId,
+        lockedAt,
+        unlockedByMemberId: null,
+        unlockedAt: null,
+      })
       .where(eq(periodLocks.id, existing.id))
       .returning()
       .get();
   }
 
-  return createPeriodLock(db, { month, isLocked: true, lockedByMemberId, lockedAt });
+  return createPeriodLock(db, {
+    month,
+    isLocked: true,
+    lockedByMemberId,
+    lockedAt,
+  });
 }
 
-export function unlockPeriod(db: KosuDatabase, month: string, unlockedByMemberId: string, unlockedAt: string) {
+export function unlockPeriod(
+  db: KosuDatabase,
+  month: string,
+  unlockedByMemberId: string,
+  unlockedAt: string,
+) {
   const existing = findPeriodLockByMonth(db, month);
 
   if (!existing) {

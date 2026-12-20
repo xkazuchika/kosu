@@ -13,7 +13,9 @@ describe("parseCsv", () => {
   });
 
   test("strips a leading byte order mark", () => {
-    expect(parseCsv("\uFEFFemail,displayName\nadmin@example.com,Admin")).toEqual([
+    expect(
+      parseCsv("\uFEFFemail,displayName\nadmin@example.com,Admin"),
+    ).toEqual([
       ["email", "displayName"],
       ["admin@example.com", "Admin"],
     ]);
@@ -26,7 +28,9 @@ describe("parseCsv", () => {
 
 describe("neutralizeCsvCell", () => {
   test("prefixes formula-like text values", () => {
-    expect(neutralizeCsvCell("=HYPERLINK(\"http://evil\")")).toBe("'=HYPERLINK(\"http://evil\")");
+    expect(neutralizeCsvCell('=HYPERLINK("http://evil")')).toBe(
+      '\'=HYPERLINK("http://evil")',
+    );
     expect(neutralizeCsvCell("+cmd")).toBe("'+cmd");
     expect(neutralizeCsvCell("-cmd")).toBe("'-cmd");
     expect(neutralizeCsvCell("@evil")).toBe("'@evil");
@@ -46,7 +50,11 @@ describe("neutralizeCsvCell", () => {
 
 describe("stringifyCsv", () => {
   test("neutralizes formula-like cells and quotes as needed", () => {
-    const csv = stringifyCsv([["name", "note"], ["Website", "=cmd()"], ["=-x,y", "plain"]]);
+    const csv = stringifyCsv([
+      ["name", "note"],
+      ["Website", "=cmd()"],
+      ["=-x,y", "plain"],
+    ]);
     expect(csv).toBe("name,note\nWebsite,'=cmd()\n\"'=-x,y\",plain");
   });
 });

@@ -25,11 +25,17 @@ export function listMonthlyPlansByMember(db: KosuDatabase, memberId: string) {
     .all();
 }
 
-export function listMonthlyPlansByMemberAndMonth(db: KosuDatabase, memberId: string, month: string) {
+export function listMonthlyPlansByMemberAndMonth(
+  db: KosuDatabase,
+  memberId: string,
+  month: string,
+) {
   return db
     .select()
     .from(monthlyPlans)
-    .where(and(eq(monthlyPlans.memberId, memberId), eq(monthlyPlans.month, month)))
+    .where(
+      and(eq(monthlyPlans.memberId, memberId), eq(monthlyPlans.month, month)),
+    )
     .orderBy(asc(monthlyPlans.projectId))
     .all();
 }
@@ -93,7 +99,11 @@ export function createMonthlyPlan(db: KosuDatabase, input: MonthlyPlanInsert) {
     .get();
 }
 
-export function updateMonthlyPlan(db: KosuDatabase, id: string, input: MonthlyPlanUpdate) {
+export function updateMonthlyPlan(
+  db: KosuDatabase,
+  id: string,
+  input: MonthlyPlanUpdate,
+) {
   return db
     .update(monthlyPlans)
     .set({
@@ -107,5 +117,9 @@ export function updateMonthlyPlan(db: KosuDatabase, id: string, input: MonthlyPl
 }
 
 export function deleteMonthlyPlan(db: KosuDatabase, id: string) {
-  return db.delete(monthlyPlans).where(eq(monthlyPlans.id, id)).returning().get();
+  return db
+    .delete(monthlyPlans)
+    .where(eq(monthlyPlans.id, id))
+    .returning()
+    .get();
 }

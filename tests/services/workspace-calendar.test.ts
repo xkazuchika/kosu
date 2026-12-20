@@ -14,7 +14,10 @@ import { getWorkspaceCalendarContext } from "../../app/services/workspace-calend
 let dataDir: string;
 
 beforeEach(() => {
-  dataDir = path.join(os.tmpdir(), `kosu-workspace-calendar-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  dataDir = path.join(
+    os.tmpdir(),
+    `kosu-workspace-calendar-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
   mkdirSync(dataDir, { recursive: true });
 });
 
@@ -23,11 +26,19 @@ afterEach(() => {
 });
 
 test("resolves workspace-local today and current month at a UTC boundary", () => {
-  const connection = createDatabaseConnection(path.join(dataDir, "kosu.sqlite"));
+  const connection = createDatabaseConnection(
+    path.join(dataDir, "kosu.sqlite"),
+  );
   runMigrations(connection);
-  createWorkspace(connection.db, { displayName: "Acme", defaultTimezone: "Asia/Tokyo" });
+  createWorkspace(connection.db, {
+    displayName: "Acme",
+    defaultTimezone: "Asia/Tokyo",
+  });
 
-  const calendar = getWorkspaceCalendarContext(connection.db, new Date("2026-07-31T15:30:00.000Z"));
+  const calendar = getWorkspaceCalendarContext(
+    connection.db,
+    new Date("2026-07-31T15:30:00.000Z"),
+  );
 
   expect(calendar).toMatchObject({
     timeZone: "Asia/Tokyo",
@@ -39,14 +50,23 @@ test("resolves workspace-local today and current month at a UTC boundary", () =>
 });
 
 test("falls back to UTC and warns for a legacy invalid timezone", () => {
-  const connection = createDatabaseConnection(path.join(dataDir, "kosu.sqlite"));
+  const connection = createDatabaseConnection(
+    path.join(dataDir, "kosu.sqlite"),
+  );
   runMigrations(connection);
   connection.db
     .insert(workspaceSettings)
-    .values({ id: "legacy", displayName: "Legacy", defaultTimezone: "Not/A_Timezone" })
+    .values({
+      id: "legacy",
+      displayName: "Legacy",
+      defaultTimezone: "Not/A_Timezone",
+    })
     .run();
 
-  const calendar = getWorkspaceCalendarContext(connection.db, new Date("2026-07-31T15:30:00.000Z"));
+  const calendar = getWorkspaceCalendarContext(
+    connection.db,
+    new Date("2026-07-31T15:30:00.000Z"),
+  );
 
   expect(calendar.timeZone).toBe("UTC");
   expect(calendar.today).toBe("2026-07-31");

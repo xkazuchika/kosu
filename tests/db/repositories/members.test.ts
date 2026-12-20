@@ -50,30 +50,60 @@ describe("members repository", () => {
   });
 
   test("list members ordered by email", () => {
-    createMember(db, { displayName: "B", email: "b@example.com", passwordHash: "hash" });
-    createMember(db, { displayName: "A", email: "a@example.com", passwordHash: "hash" });
+    createMember(db, {
+      displayName: "B",
+      email: "b@example.com",
+      passwordHash: "hash",
+    });
+    createMember(db, {
+      displayName: "A",
+      email: "a@example.com",
+      passwordHash: "hash",
+    });
 
     const all = listMembers(db);
     expect(all.map((m) => m.email)).toEqual(["a@example.com", "b@example.com"]);
   });
 
   test("update member", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    const updated = updateMember(db, member.id, { displayName: "Taro Updated" });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    const updated = updateMember(db, member.id, {
+      displayName: "Taro Updated",
+    });
     expect(updated.displayName).toBe("Taro Updated");
   });
 
   test("deactivate and activate member", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
     deactivateMember(db, member.id);
     expect(findActiveMemberByEmail(db, "taro@example.com")).toBeUndefined();
 
     activateMember(db, member.id);
-    expect(findActiveMemberByEmail(db, "taro@example.com")?.isActive).toBe(true);
+    expect(findActiveMemberByEmail(db, "taro@example.com")?.isActive).toBe(
+      true,
+    );
   });
 
   test("duplicate email throws", () => {
-    createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    expect(() => createMember(db, { displayName: "Taro2", email: "taro@example.com", passwordHash: "hash" })).toThrow();
+    createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    expect(() =>
+      createMember(db, {
+        displayName: "Taro2",
+        email: "taro@example.com",
+        passwordHash: "hash",
+      }),
+    ).toThrow();
   });
 });

@@ -28,7 +28,11 @@ afterEach(() => {
 
 describe("tasks repository", () => {
   test("create and find task", () => {
-    const project = createProject(db, { code: "PRJ-001", name: "Website", projectType: "billable" });
+    const project = createProject(db, {
+      code: "PRJ-001",
+      name: "Website",
+      projectType: "billable",
+    });
     const task = createTask(db, { projectId: project.id, name: "Design" });
 
     expect(findTaskById(db, task.id)?.name).toBe("Design");
@@ -36,7 +40,11 @@ describe("tasks repository", () => {
   });
 
   test("archive excludes from active list", () => {
-    const project = createProject(db, { code: "PRJ-001", name: "Website", projectType: "billable" });
+    const project = createProject(db, {
+      code: "PRJ-001",
+      name: "Website",
+      projectType: "billable",
+    });
     const task = createTask(db, { projectId: project.id, name: "Design" });
 
     archiveTask(db, task.id, "2026-07-01T00:00:00Z");

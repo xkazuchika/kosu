@@ -14,7 +14,11 @@ export function DataTable({ columns, emptyMessage, rows }: DataTableProps) {
           <thead className="bg-slate-50">
             <tr>
               {columns.map((column) => (
-                <th className="px-4 py-2.5 text-left text-xs font-bold text-slate-500" key={column} scope="col">
+                <th
+                  className="px-4 py-2.5 text-left text-xs font-bold text-slate-500"
+                  key={column}
+                  scope="col"
+                >
                   {column}
                 </th>
               ))}
@@ -33,7 +37,10 @@ export function DataTable({ columns, emptyMessage, rows }: DataTableProps) {
               ))
             ) : (
               <tr>
-                <td className="px-4 py-10 text-center text-slate-500" colSpan={columns.length}>
+                <td
+                  className="px-4 py-10 text-center text-slate-500"
+                  colSpan={columns.length}
+                >
                   {emptyMessage}
                 </td>
               </tr>

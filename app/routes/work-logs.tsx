@@ -7,7 +7,11 @@ import { DataTable } from "~/components/ui/table";
 import { createDatabaseConnection } from "~/db/client";
 import { listDailyWorkLogsByMemberAndMonth } from "~/db/repositories/daily-work-logs";
 import { listAllocationsByWorkLog } from "~/db/repositories/effort-allocations";
-import { findMemberById, listMembers, withoutMemberFinancials } from "~/db/repositories/members";
+import {
+  findMemberById,
+  listMembers,
+  withoutMemberFinancials,
+} from "~/db/repositories/members";
 import { isValidMonth } from "~/lib/time";
 import { getSessionMember } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
@@ -25,7 +29,10 @@ export const loader = async ({ request }: { request: Request }) => {
 
     const url = new URL(request.url);
     const requestedMemberId = url.searchParams.get("memberId");
-    const targetMemberId = member.role === "admin" && requestedMemberId ? requestedMemberId : member.id;
+    const targetMemberId =
+      member.role === "admin" && requestedMemberId
+        ? requestedMemberId
+        : member.id;
     const targetMember = findMemberById(db, targetMemberId);
 
     if (!targetMember) {
@@ -34,19 +41,29 @@ export const loader = async ({ request }: { request: Request }) => {
 
     const { today, currentMonth } = getWorkspaceCalendarContext(db);
     const requestedMonth = url.searchParams.get("month");
-    const month = requestedMonth && isValidMonth(requestedMonth) ? requestedMonth : currentMonth;
-    const status = url.searchParams.get("status") === "unbalanced" ? "unbalanced" : "all";
+    const month =
+      requestedMonth && isValidMonth(requestedMonth)
+        ? requestedMonth
+        : currentMonth;
+    const status =
+      url.searchParams.get("status") === "unbalanced" ? "unbalanced" : "all";
     const date = url.searchParams.get("date");
 
     if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      const memberQuery = member.role === "admin" && targetMemberId !== member.id ? `?memberId=${targetMemberId}` : "";
+      const memberQuery =
+        member.role === "admin" && targetMemberId !== member.id
+          ? `?memberId=${targetMemberId}`
+          : "";
       throw redirect(`/work-logs/${date}${memberQuery}`);
     }
 
     const logs = listDailyWorkLogsByMemberAndMonth(db, targetMemberId, month)
       .map((log) => {
         const allocations = listAllocationsByWorkLog(db, log.id);
-        const allocatedTotal = allocations.reduce((sum, a) => sum + a.allocatedHours, 0);
+        const allocatedTotal = allocations.reduce(
+          (sum, a) => sum + a.allocatedHours,
+          0,
+        );
         const variance = log.totalWorkingHours - allocatedTotal;
 
         return { ...log, allocatedTotal, variance };
@@ -57,7 +74,10 @@ export const loader = async ({ request }: { request: Request }) => {
       closeStatus: getMonthlyPeriodState(db, month).status,
       currentMemberId: member.id,
       isAdmin: member.role === "admin",
-      members: member.role === "admin" ? listMembers(db).map(withoutMemberFinancials) : [],
+      members:
+        member.role === "admin"
+          ? listMembers(db).map(withoutMemberFinancials)
+          : [],
       targetMember: withoutMemberFinancials(targetMember),
       today,
       month,
@@ -69,18 +89,38 @@ export const loader = async ({ request }: { request: Request }) => {
   }
 };
 
-export const meta: Route.MetaFunction = () => [{ title: "日別工数実績入力 | kosu" }];
+export const meta: Route.MetaFunction = () => [
+  { title: "日別工数実績入力 | kosu" },
+];
 
 export default function WorkLogs() {
-  const { closeStatus, currentMemberId, isAdmin, logs, members, month, status, targetMember, today } = useLoaderData<typeof loader>();
-  const memberQuery = isAdmin && targetMember.id !== currentMemberId ? `?memberId=${targetMember.id}` : "";
+  const {
+    closeStatus,
+    currentMemberId,
+    isAdmin,
+    logs,
+    members,
+    month,
+    status,
+    targetMember,
+    today,
+  } = useLoaderData<typeof loader>();
+  const memberQuery =
+    isAdmin && targetMember.id !== currentMemberId
+      ? `?memberId=${targetMember.id}`
+      : "";
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950">日別工数実績入力</h1>
-          <p className="text-sm text-slate-600">対象: {targetMember.displayName} · 日別の総稼働時間と案件別実績工数を入力します。</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950">
+            日別工数実績入力
+          </h1>
+          <p className="text-sm text-slate-600">
+            対象: {targetMember.displayName} ·
+            日別の総稼働時間と案件別実績工数を入力します。
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <MonthlyCloseStatusBadge status={closeStatus} />
@@ -92,11 +132,20 @@ export default function WorkLogs() {
           </Link>
         </div>
       </div>
-      <Form className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-end" method="get">
+      <Form
+        className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-end"
+        method="get"
+      >
         {isAdmin ? (
           <div>
-            <label className="text-sm font-medium text-slate-800">対象メンバー</label>
-            <select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" defaultValue={targetMember.id} name="memberId">
+            <label className="text-sm font-medium text-slate-800">
+              対象メンバー
+            </label>
+            <select
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              defaultValue={targetMember.id}
+              name="memberId"
+            >
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
                   {member.displayName}
@@ -117,19 +166,33 @@ export default function WorkLogs() {
         </div>
         <div>
           <label className="text-sm font-medium text-slate-800">状態</label>
-          <select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" defaultValue={status} name="status">
+          <select
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            defaultValue={status}
+            name="status"
+          >
             <option value="all">すべて</option>
             <option value="unbalanced">未割当・超過のみ</option>
           </select>
         </div>
-        <button className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50" type="submit">
+        <button
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+          type="submit"
+        >
           表示
         </button>
       </Form>
-      <Form className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-end" method="get">
-        {isAdmin && targetMember.id !== currentMemberId ? <input name="memberId" type="hidden" value={targetMember.id} /> : null}
+      <Form
+        className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-end"
+        method="get"
+      >
+        {isAdmin && targetMember.id !== currentMemberId ? (
+          <input name="memberId" type="hidden" value={targetMember.id} />
+        ) : null}
         <div>
-          <label className="text-sm font-medium text-slate-800">実績工数を入力する日付</label>
+          <label className="text-sm font-medium text-slate-800">
+            実績工数を入力する日付
+          </label>
           <input
             className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             defaultValue={today}
@@ -138,15 +201,26 @@ export default function WorkLogs() {
             required
           />
         </div>
-        <button className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50" type="submit">
+        <button
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+          type="submit"
+        >
           この日の実績工数を開く
         </button>
       </Form>
-        <DataTable
-          columns={["日付", "総稼働時間", "案件別実績工数", "差分", "状態"]}
-          emptyMessage={status === "unbalanced" ? "選択した月に未割当・超過の日はありません。" : "選択した月の日別実績工数はまだ登録されていません。"}
+      <DataTable
+        columns={["日付", "総稼働時間", "案件別実績工数", "差分", "状態"]}
+        emptyMessage={
+          status === "unbalanced"
+            ? "選択した月に未割当・超過の日はありません。"
+            : "選択した月の日別実績工数はまだ登録されていません。"
+        }
         rows={logs.map((log) => [
-          <Link className="text-sky-700 hover:underline" key={log.id} to={`/work-logs/${log.workDate}${memberQuery}`}>
+          <Link
+            className="text-sky-700 hover:underline"
+            key={log.id}
+            to={`/work-logs/${log.workDate}${memberQuery}`}
+          >
             {log.workDate}
           </Link>,
           `${log.totalWorkingHours}h`,

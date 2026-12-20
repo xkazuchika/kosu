@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { requireProductionConfig, validateProductionConfig } from "../../app/lib/env";
+import {
+  requireProductionConfig,
+  validateProductionConfig,
+} from "../../app/lib/env";
 
 describe("env validation", () => {
   test("non-production passes without secret", () => {
@@ -25,6 +28,8 @@ describe("env validation", () => {
   });
 
   test("requireProductionConfig throws in production without secret", () => {
-    expect(() => requireProductionConfig({ NODE_ENV: "production" })).toThrow("KOSU_SESSION_SECRET");
+    expect(() => requireProductionConfig({ NODE_ENV: "production" })).toThrow(
+      "KOSU_SESSION_SECRET",
+    );
   });
 });

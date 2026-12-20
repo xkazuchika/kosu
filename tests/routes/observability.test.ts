@@ -201,7 +201,9 @@ describe("monthly close action logging", () => {
     for (const intent of ["confirmEffort", "startReview"]) {
       reviewForm.set("intent", intent);
       await (periodLocksAction as unknown as RouteActionHandler)({
-        request: buildRequest(reviewForm, cookie), params: {}, context: buildContext(),
+        request: buildRequest(reviewForm, cookie),
+        params: {},
+        context: buildContext(),
       });
     }
     expect(findEntry("monthly_close.entered_review")).toBeDefined();

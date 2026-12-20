@@ -27,8 +27,16 @@ afterEach(() => {
 
 describe("member monthly capacities repository", () => {
   test("create and find capacity", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    createMemberMonthlyCapacity(db, { memberId: member.id, month: "2026-07", capacityHours: 160 });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    createMemberMonthlyCapacity(db, {
+      memberId: member.id,
+      month: "2026-07",
+      capacityHours: 160,
+    });
 
     const found = findCapacityByMemberAndMonth(db, member.id, "2026-07");
     expect(found?.capacityHours).toBe(160);
@@ -36,17 +44,41 @@ describe("member monthly capacities repository", () => {
   });
 
   test("update capacity", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    const capacity = createMemberMonthlyCapacity(db, { memberId: member.id, month: "2026-07", capacityHours: 160 });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    const capacity = createMemberMonthlyCapacity(db, {
+      memberId: member.id,
+      month: "2026-07",
+      capacityHours: 160,
+    });
 
-    const updated = updateMemberMonthlyCapacity(db, capacity.id, { capacityHours: 120 });
+    const updated = updateMemberMonthlyCapacity(db, capacity.id, {
+      capacityHours: 120,
+    });
     expect(updated.capacityHours).toBe(120);
   });
 
   test("duplicate member and month throws", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    createMemberMonthlyCapacity(db, { memberId: member.id, month: "2026-07", capacityHours: 160 });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    createMemberMonthlyCapacity(db, {
+      memberId: member.id,
+      month: "2026-07",
+      capacityHours: 160,
+    });
 
-    expect(() => createMemberMonthlyCapacity(db, { memberId: member.id, month: "2026-07", capacityHours: 120 })).toThrow();
+    expect(() =>
+      createMemberMonthlyCapacity(db, {
+        memberId: member.id,
+        month: "2026-07",
+        capacityHours: 120,
+      }),
+    ).toThrow();
   });
 });

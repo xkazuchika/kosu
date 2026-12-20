@@ -36,9 +36,15 @@ export function buildRequest(formData: FormData, cookie = "") {
   });
 }
 
-export async function setupAndLogin(dataDir: string, password: string, role: "admin" | "member" = "admin") {
+export async function setupAndLogin(
+  dataDir: string,
+  password: string,
+  role: "admin" | "member" = "admin",
+) {
   process.env.KOSU_DATA_DIR = dataDir;
-  const connection = createDatabaseConnection(resolveDatabaseConfig().databaseUrl);
+  const connection = createDatabaseConnection(
+    resolveDatabaseConfig().databaseUrl,
+  );
   runMigrations(connection);
   connection.sqlite.close();
 
@@ -71,7 +77,11 @@ export async function setupAndLogin(dataDir: string, password: string, role: "ad
 
   if (role === "member") {
     const db = createDatabaseConnection(resolveDatabaseConfig().databaseUrl);
-    db.db.update(members).set({ role: "member" }).where(eq(members.email, "admin@example.com")).run();
+    db.db
+      .update(members)
+      .set({ role: "member" })
+      .where(eq(members.email, "admin@example.com"))
+      .run();
     db.sqlite.close();
   }
 

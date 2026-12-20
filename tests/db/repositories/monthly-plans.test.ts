@@ -34,7 +34,11 @@ describe("monthly plans repository", () => {
       passwordHash: "hash",
       hourlyCostRate: 5000,
     });
-    const project = createProject(db, { code: "PRJ-001", name: "Website", projectType: "billable" });
+    const project = createProject(db, {
+      code: "PRJ-001",
+      name: "Website",
+      projectType: "billable",
+    });
 
     const plan = createMonthlyPlan(db, {
       memberId: member.id,
@@ -49,20 +53,46 @@ describe("monthly plans repository", () => {
   });
 
   test("find plan by composite key", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    const project = createProject(db, { code: "PRJ-001", name: "Website", projectType: "billable" });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    const project = createProject(db, {
+      code: "PRJ-001",
+      name: "Website",
+      projectType: "billable",
+    });
 
-    createMonthlyPlan(db, { memberId: member.id, projectId: project.id, month: "2026-07", plannedHours: 80 });
+    createMonthlyPlan(db, {
+      memberId: member.id,
+      projectId: project.id,
+      month: "2026-07",
+      plannedHours: 80,
+    });
 
     const found = findMonthlyPlan(db, member.id, project.id, "2026-07");
     expect(found?.plannedHours).toBe(80);
   });
 
   test("update plan", () => {
-    const member = createMember(db, { displayName: "Taro", email: "taro@example.com", passwordHash: "hash" });
-    const project = createProject(db, { code: "PRJ-001", name: "Website", projectType: "billable" });
+    const member = createMember(db, {
+      displayName: "Taro",
+      email: "taro@example.com",
+      passwordHash: "hash",
+    });
+    const project = createProject(db, {
+      code: "PRJ-001",
+      name: "Website",
+      projectType: "billable",
+    });
 
-    const plan = createMonthlyPlan(db, { memberId: member.id, projectId: project.id, month: "2026-07", plannedHours: 80 });
+    const plan = createMonthlyPlan(db, {
+      memberId: member.id,
+      projectId: project.id,
+      month: "2026-07",
+      plannedHours: 80,
+    });
     const updated = updateMonthlyPlan(db, plan.id, { plannedHours: 100 });
 
     expect(updated.plannedHours).toBe(100);

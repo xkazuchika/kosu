@@ -8,10 +8,21 @@ import { Field, Input } from "~/components/ui/form";
 import { DataTable } from "~/components/ui/table";
 import { createDatabaseConnection } from "~/db/client";
 import { findProjectById } from "~/db/repositories/projects";
-import { archiveTask, createTask, listTasksByProject, unarchiveTask } from "~/db/repositories/tasks";
+import {
+  archiveTask,
+  createTask,
+  listTasksByProject,
+  unarchiveTask,
+} from "~/db/repositories/tasks";
 import { requireAdministrator } from "~/services/auth";
 
-export const loader = async ({ request, params }: { request: Request; params: { id: string } }) => {
+export const loader = async ({
+  request,
+  params,
+}: {
+  request: Request;
+  params: { id: string };
+}) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
@@ -86,7 +97,10 @@ export default function ProjectTasks({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
+            <p
+              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+              role="alert"
+            >
               {actionData.error}
             </p>
           ) : null}
@@ -109,9 +123,21 @@ export default function ProjectTasks({ actionData }: Route.ComponentProps) {
         emptyMessage="タスクがまだ登録されていません。"
         rows={tasks.map((task) => [
           task.name,
-          task.isArchived ? <Badge tone="neutral">アーカイブ</Badge> : <Badge tone="success">有効</Badge>,
-          <Form key={task.id} method="post" action={`/projects/${project.id}/tasks`}>
-            <input name="intent" type="hidden" value={task.isArchived ? "unarchive" : "archive"} />
+          task.isArchived ? (
+            <Badge tone="neutral">アーカイブ</Badge>
+          ) : (
+            <Badge tone="success">有効</Badge>
+          ),
+          <Form
+            key={task.id}
+            method="post"
+            action={`/projects/${project.id}/tasks`}
+          >
+            <input
+              name="intent"
+              type="hidden"
+              value={task.isArchived ? "unarchive" : "archive"}
+            />
             <input name="taskId" type="hidden" value={task.id} />
             <Button type="submit" variant="outline">
               {task.isArchived ? "解除" : "アーカイブ"}

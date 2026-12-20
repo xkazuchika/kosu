@@ -22,27 +22,52 @@ export function listCapacitiesByMember(db: KosuDatabase, memberId: string) {
     .all();
 }
 
-export function findCapacityByMemberAndMonth(db: KosuDatabase, memberId: string, month: string) {
+export function findCapacityByMemberAndMonth(
+  db: KosuDatabase,
+  memberId: string,
+  month: string,
+) {
   return db
     .select()
     .from(memberMonthlyCapacities)
-    .where(and(eq(memberMonthlyCapacities.memberId, memberId), eq(memberMonthlyCapacities.month, month)))
+    .where(
+      and(
+        eq(memberMonthlyCapacities.memberId, memberId),
+        eq(memberMonthlyCapacities.month, month),
+      ),
+    )
     .get();
 }
 
 export function findMemberMonthlyCapacityById(db: KosuDatabase, id: string) {
-  return db.select().from(memberMonthlyCapacities).where(eq(memberMonthlyCapacities.id, id)).get();
+  return db
+    .select()
+    .from(memberMonthlyCapacities)
+    .where(eq(memberMonthlyCapacities.id, id))
+    .get();
 }
 
-export function createMemberMonthlyCapacity(db: KosuDatabase, input: MemberMonthlyCapacityInsert) {
+export function createMemberMonthlyCapacity(
+  db: KosuDatabase,
+  input: MemberMonthlyCapacityInsert,
+) {
   return db
     .insert(memberMonthlyCapacities)
-    .values({ id: createId(), memberId: input.memberId, month: input.month, capacityHours: input.capacityHours })
+    .values({
+      id: createId(),
+      memberId: input.memberId,
+      month: input.month,
+      capacityHours: input.capacityHours,
+    })
     .returning()
     .get();
 }
 
-export function updateMemberMonthlyCapacity(db: KosuDatabase, id: string, input: MemberMonthlyCapacityUpdate) {
+export function updateMemberMonthlyCapacity(
+  db: KosuDatabase,
+  id: string,
+  input: MemberMonthlyCapacityUpdate,
+) {
   return db
     .update(memberMonthlyCapacities)
     .set({
@@ -55,5 +80,9 @@ export function updateMemberMonthlyCapacity(db: KosuDatabase, id: string, input:
 }
 
 export function deleteMemberMonthlyCapacity(db: KosuDatabase, id: string) {
-  return db.delete(memberMonthlyCapacities).where(eq(memberMonthlyCapacities.id, id)).returning().get();
+  return db
+    .delete(memberMonthlyCapacities)
+    .where(eq(memberMonthlyCapacities.id, id))
+    .returning()
+    .get();
 }
