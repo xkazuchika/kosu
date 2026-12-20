@@ -8,8 +8,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.13.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.13.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Version: v0.14.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.14.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
 - Verification date: 2026-12-20
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
@@ -102,6 +102,13 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-20 — v0.14.0 candidate
+
+- App-wide visual redesign: Tailwind's slate/indigo/sky/emerald/amber/red/rose palettes, radii and small shadows are overridden in `app/styles/app.css`, the app font is BIZ UDPGothic (replacing Inter via the same Google Fonts mechanism), and shared parts (AppShell, Card, DataTable, Badge, StatusMessage, EmptyState, Button) and the dashboard were restyled. Navigation section labels are now Japanese. Month-close badges: open is neutral, in review is warning, confirmed/approved is success. The root ErrorBoundary uses the entry layout, and the 404 heading is now `ページが見つかりません` (E2E updated). No database migration, configuration or authorization change since v0.13.0; app-only rollback to v0.13.0 is possible.
+- Local (Node.js 26.15.1): 67 files / 417 tests, typecheck, lint, production build and Chromium E2E passed. One local unit-test run timed out (110 tests) while the machine load average was above 400 from Spotlight indexing; the rerun after load dropped passed all 417.
+- Production-build screenshots with demo data at 1280px covered 25 administrator screens, 2 member screens, the entry screens and the error page; key screens were also checked at 390px. Computed contrast: secondary text ≥5.5:1, badge and button text ≥5:1, form-control borders ~3:1 against white.
+- Implementation commit `5174693` passed Quality gate, Browser smoke and Windows installation smoke. The final version/documentation commit must pass all three before the manual Release workflow publishes v0.14.0.
 
 ### 2026-12-20 — v0.13.0 candidate
 
