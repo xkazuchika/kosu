@@ -1,7 +1,7 @@
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/login";
 
-import { EntryLayout, entryFontLinks } from "~/components/entry-layout";
+import { EntryLayout } from "~/components/entry-layout";
 import { Field, Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { logWarn } from "~/lib/log";
@@ -75,8 +75,6 @@ export const action = async ({ request }: Route.ActionArgs) => {
 };
 
 export const meta: Route.MetaFunction = () => [{ title: "ログイン | kosu" }];
-
-export const links: Route.LinksFunction = () => entryFontLinks;
 
 function emailDomainOf(email: string) {
   const atIndex = email.lastIndexOf("@");

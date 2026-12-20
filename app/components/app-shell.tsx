@@ -35,11 +35,11 @@ type NavigationSection = {
 
 const memberNavigation: NavigationSection[] = [
   {
-    label: "Home",
+    label: "",
     items: [{ href: "/dashboard", icon: Home, label: "ダッシュボード" }],
   },
   {
-    label: "Actual",
+    label: "実績",
     items: [
       { href: "/work-logs", icon: ClipboardList, label: "日別工数実績入力" },
       {
@@ -55,7 +55,7 @@ const memberNavigation: NavigationSection[] = [
     ],
   },
   {
-    label: "Plan",
+    label: "予定",
     items: [
       {
         href: "/daily-plans",
@@ -66,7 +66,7 @@ const memberNavigation: NavigationSection[] = [
     ],
   },
   {
-    label: "Analyze",
+    label: "分析",
     items: [
       {
         href: "/reports/planned-vs-actual",
@@ -81,7 +81,7 @@ const memberNavigation: NavigationSection[] = [
     ],
   },
   {
-    label: "Projects",
+    label: "案件",
     items: [
       { href: "/projects", icon: FolderKanban, label: "担当案件" },
       { href: "/self-assign", icon: UserRoundPlus, label: "自己アサイン" },
@@ -91,11 +91,11 @@ const memberNavigation: NavigationSection[] = [
 
 const administratorNavigation: NavigationSection[] = [
   {
-    label: "Home",
+    label: "",
     items: [{ href: "/dashboard", icon: Home, label: "ダッシュボード" }],
   },
   {
-    label: "Actual",
+    label: "実績",
     items: [
       { href: "/work-logs", icon: ClipboardList, label: "日別工数実績入力" },
       {
@@ -111,7 +111,7 @@ const administratorNavigation: NavigationSection[] = [
     ],
   },
   {
-    label: "Plan",
+    label: "予定",
     items: [
       {
         href: "/daily-plans",
@@ -122,7 +122,7 @@ const administratorNavigation: NavigationSection[] = [
     ],
   },
   {
-    label: "Analyze",
+    label: "分析",
     items: [
       {
         href: "/reports/planned-vs-actual",
@@ -142,14 +142,14 @@ const administratorNavigation: NavigationSection[] = [
     ],
   },
   {
-    label: "Projects",
+    label: "案件",
     items: [
       { href: "/projects", icon: FolderKanban, label: "案件管理" },
       { href: "/self-assign", icon: UserRoundPlus, label: "自己アサイン" },
     ],
   },
   {
-    label: "Admin",
+    label: "管理",
     items: [
       { href: "/period-locks", icon: ShieldCheck, label: "月次締め" },
       { href: "/members", icon: Users, label: "メンバー" },
@@ -169,35 +169,25 @@ export function AppShell({
     role === "admin" ? administratorNavigation : memberNavigation;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950">
-      <aside className="fixed inset-y-0 left-0 hidden w-72 flex-col border-r border-slate-200/80 bg-white/95 px-4 py-6 shadow-[1px_0_0_rgba(15,23,42,0.02)] md:flex">
-        <div className="shrink-0">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-slate-50 px-4 py-6 md:flex">
+        <div className="shrink-0 px-3">
           <Brand />
         </div>
         <Navigation currentPath={currentPath} navigation={navigation} />
       </aside>
 
-      <div className="md:pl-72">
-        <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/85 px-4 py-3 backdrop-blur md:px-8">
-          <div className="flex items-center justify-between gap-4">
+      <div className="md:pl-64">
+        <header className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur md:px-8">
+          <div className="flex items-center justify-between gap-4 md:justify-end">
             <div className="md:hidden">
-              <Brand compact />
+              <Brand />
             </div>
-            <div className="hidden md:block">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
-                Workspace
-              </p>
-              <p className="text-sm font-medium text-slate-700">
-                セルフホスト工数管理
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 shadow-sm">
-                {userName}
-              </div>
+            <div className="flex items-center gap-3">
+              <p className="text-sm font-bold text-slate-800">{userName}</p>
               <form action="/logout" method="post">
                 <button
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                  className="rounded-sm border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700 hover:border-slate-500 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   type="submit"
                 >
                   ログアウト
@@ -215,31 +205,25 @@ export function AppShell({
   );
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand() {
   return (
     <a
-      className="inline-flex items-center gap-2 rounded-xl text-slate-950"
+      className="inline-flex items-center gap-2 rounded-sm text-lg font-bold tracking-[0.04em] text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600"
       href="/dashboard"
     >
-      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-sm shadow-indigo-900/20">
-        k
-      </span>
-      <span>
-        <span
-          className={cn(
-            "block font-semibold tracking-tight",
-            compact ? "text-base" : "text-lg",
-          )}
-        >
-          kosu
-        </span>
-        {!compact ? (
-          <span className="block text-xs font-medium text-slate-500">
-            Effort workspace
-          </span>
-        ) : null}
-      </span>
+      <span className="kosu-mark" aria-hidden="true" />
+      kosu
     </a>
+  );
+}
+
+function SectionLabel({ label }: { label: string }) {
+  if (!label) return null;
+
+  return (
+    <p className="border-b border-slate-200 px-3 pb-1 text-xs font-bold text-slate-500">
+      {label}
+    </p>
   );
 }
 
@@ -253,14 +237,12 @@ function Navigation({
   return (
     <nav
       aria-label="メインナビゲーション"
-      className="mt-8 min-h-0 flex-1 space-y-6 overflow-y-auto pb-4 pr-1"
+      className="mt-8 min-h-0 flex-1 space-y-5 overflow-y-auto pb-4 pr-1"
     >
       {navigation.map((section) => (
-        <section key={section.label}>
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-            {section.label}
-          </p>
-          <div className="mt-2 grid gap-1">
+        <section key={section.label || "home"}>
+          <SectionLabel label={section.label} />
+          <div className="mt-1.5 grid gap-0.5">
             {section.items.map((item) => (
               <NavigationLink
                 currentPath={currentPath}
@@ -283,23 +265,16 @@ function MobileNavigation({
   navigation: NavigationSection[];
 }) {
   return (
-    <details className="mt-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm md:hidden">
-      <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 marker:hidden">
-        <span className="inline-flex items-center gap-2">
-          <Menu aria-hidden className="h-4 w-4 text-slate-500" />
-          Menu
-        </span>
-        <span className="text-xs font-medium text-slate-400">
-          Actual / Plan / Analyze
-        </span>
+    <details className="mt-3 rounded-sm border border-slate-200 bg-white p-2 md:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm px-3 py-2 text-sm font-bold text-slate-800 marker:hidden">
+        <Menu aria-hidden className="h-4 w-4 text-slate-500" />
+        メニュー
       </summary>
       <div className="grid gap-4 px-1 pb-2 pt-3">
         {navigation.map((section) => (
-          <section key={section.label}>
-            <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-              {section.label}
-            </p>
-            <div className="mt-1 grid gap-1">
+          <section key={section.label || "home"}>
+            <SectionLabel label={section.label} />
+            <div className="mt-1.5 grid gap-0.5">
               {section.items.map((item) => (
                 <NavigationLink
                   currentPath={currentPath}
@@ -329,10 +304,10 @@ function NavigationLink({
     <a
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative inline-flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
+        "group relative inline-flex items-center gap-3 rounded-sm px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600",
         active
-          ? "bg-indigo-50 text-indigo-950 ring-1 ring-inset ring-indigo-100 before:absolute before:left-0 before:top-2 before:h-5 before:w-1 before:rounded-r-full before:bg-indigo-500"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+          ? "bg-white font-bold text-slate-900 before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:bg-slate-900"
+          : "text-slate-600 hover:bg-white hover:text-slate-900",
       )}
       href={item.href}
     >
@@ -341,7 +316,7 @@ function NavigationLink({
         className={cn(
           "h-4 w-4 shrink-0",
           active
-            ? "text-indigo-600"
+            ? "text-slate-900"
             : "text-slate-400 group-hover:text-slate-600",
         )}
       />
@@ -349,7 +324,6 @@ function NavigationLink({
     </a>
   );
 }
-
 function isActiveNavigationItem(currentPath: string, href: string) {
   if (currentPath === href) return true;
   if (href === "/work-logs")

@@ -1,7 +1,7 @@
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/setup";
 
-import { EntryLayout, entryFontLinks } from "~/components/entry-layout";
+import { EntryLayout } from "~/components/entry-layout";
 import { Field, Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { normalizeTimeZone } from "~/lib/time";
@@ -98,8 +98,6 @@ export const action = async ({ request }: Route.ActionArgs) => {
 export const meta: Route.MetaFunction = () => [
   { title: "初期セットアップ | kosu" },
 ];
-
-export const links: Route.LinksFunction = () => entryFontLinks;
 
 export default function Setup({ actionData }: Route.ComponentProps) {
   return (

@@ -13,9 +13,9 @@ test("member navigation hides administrator-only links", () => {
   expect(
     screen.getAllByRole("link", { name: "ダッシュボード" }).length,
   ).toBeGreaterThan(0);
-  expect(screen.getAllByText("Actual").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("Plan").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("Analyze").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("実績").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("予定").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("分析").length).toBeGreaterThan(0);
   expect(
     screen.getAllByRole("link", { name: "日別工数実績入力" })[0],
   ).toHaveAttribute("href", "/work-logs");
@@ -61,7 +61,7 @@ test("administrator navigation shows management links", () => {
   expect(
     screen.getAllByRole("link", { name: "週次工数実績入力" })[0],
   ).toHaveAttribute("href", "/work-logs/week");
-  expect(screen.getAllByText("Admin").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("管理").length).toBeGreaterThan(0);
   expect(
     screen.getAllByRole("link", { name: "日別予定工数入力" })[0],
   ).toHaveAttribute("href", "/daily-plans");
@@ -90,7 +90,7 @@ test("administrator navigation shows management links", () => {
   expect(
     screen.getAllByRole("link", { name: "日別工数実績入力" }),
   ).toHaveLength(2);
-  expect(screen.getByText("Menu")).toBeInTheDocument();
+  expect(screen.getByText("メニュー")).toBeInTheDocument();
   expect(screen.queryByText(/2026-07/)).not.toBeInTheDocument();
   expect(screen.getAllByText("kosu").length).toBeGreaterThan(0);
   expect(screen.getByText("管理者")).toBeInTheDocument();

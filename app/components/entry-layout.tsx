@@ -2,18 +2,10 @@ import type { ReactNode } from "react";
 
 import "~/styles/landing.css";
 
-// トップ・ログイン・初期セットアップの入口画面で共通に読み込む書体。
-export const entryFontLinks = [
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@700&family=BIZ+UDPGothic:wght@400;700&display=swap",
-  },
-];
-
 export function Wordmark() {
   return (
     <>
-      <span className="landing-mark" aria-hidden="true" />
+      <span className="kosu-mark" aria-hidden="true" />
       kosu
     </>
   );

@@ -325,7 +325,7 @@ export default function MonthlyPlansAdmin({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>担当者ごとの月次配分</CardTitle>
             <Link
-              className="text-sm font-medium text-blue-700 underline"
+              className="text-sm font-medium text-indigo-700 underline"
               to={`/reports/planned-vs-actual?month=${month}`}
             >
               同じ月の実績と比較

@@ -9,7 +9,6 @@ import {
   ClipboardList,
   FolderKanban,
   Route as RouteIcon,
-  Sparkles,
 } from "lucide-react";
 
 import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
@@ -359,10 +358,7 @@ export default function Dashboard() {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">
-            Today first
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950">
             ダッシュボード
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -378,8 +374,8 @@ export default function Dashboard() {
       </div>
 
       <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="overflow-hidden border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70">
-          <CardHeader className="border-indigo-100/70">
+        <Card className="overflow-hidden border-t-[3px] border-t-amber-500">
+          <CardHeader>
             <div className="flex items-center justify-between gap-3">
               <div>
                 <CardTitle>今日の作業</CardTitle>
@@ -733,12 +729,10 @@ function Metric({
   value: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm shadow-slate-950/[0.03]">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {label}
-      </p>
+    <div className="rounded-sm border border-slate-200 bg-slate-50 p-4">
+      <p className="text-xs font-bold text-slate-500">{label}</p>
       <p
-        className={`mt-1 text-2xl font-semibold ${tone === "warning" ? "text-amber-700" : "text-slate-950"}`}
+        className={`mt-1 text-2xl font-bold ${tone === "warning" ? "text-amber-700" : "text-slate-950"}`}
       >
         {value}
       </p>
@@ -748,53 +742,41 @@ function Metric({
 
 function WorkflowMap() {
   const steps = [
-    {
-      icon: <FolderKanban className="h-4 w-4" />,
-      label: "Setup",
-      text: "案件・メンバー",
-    },
-    {
-      icon: <CalendarClock className="h-4 w-4" />,
-      label: "Plan",
-      text: "予定工数",
-    },
-    {
-      icon: <ClipboardList className="h-4 w-4" />,
-      label: "Actual",
-      text: "実績工数",
-    },
-    { icon: <BarChart3 className="h-4 w-4" />, label: "Review", text: "分析" },
+    { label: "準備", text: "案件とメンバーを登録する" },
+    { label: "予定", text: "月と日の予定工数を入れる" },
+    { label: "実績", text: "毎日の実績工数を入れる" },
+    { label: "確認", text: "予定と実績を比べ、月末に締める" },
   ];
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <RouteIcon aria-hidden className="h-4 w-4 text-indigo-600" />
-          <CardTitle>Workflow</CardTitle>
+          <RouteIcon aria-hidden className="h-4 w-4 text-slate-500" />
+          <CardTitle>作業の流れ</CardTitle>
         </div>
       </CardHeader>
       <CardContent>
-        <ol className="grid gap-2">
+        <ol className="grid">
           {steps.map((step, index) => (
             <li
-              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"
+              className="flex items-center gap-3 border-b border-slate-200 px-1 py-2 last:border-b-0"
               key={step.label}
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm">
-                {step.icon}
+              <span
+                aria-hidden
+                className="font-num flex h-7 w-7 flex-none items-center justify-center rounded-sm border border-slate-300 text-sm font-bold text-slate-700"
+              >
+                {index + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-slate-950">
+                <span className="block text-sm font-bold text-slate-900">
                   {step.label}
                 </span>
                 <span className="block text-xs text-slate-500">
                   {step.text}
                 </span>
               </span>
-              {index === 0 ? (
-                <Sparkles aria-hidden className="h-4 w-4 text-indigo-400" />
-              ) : null}
             </li>
           ))}
         </ol>

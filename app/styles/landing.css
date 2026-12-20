@@ -33,21 +33,6 @@
   letter-spacing: 0.04em;
 }
 
-/* 方眼の2×2マスのうち3マスを塗った印 */
-.landing-mark {
-  width: 1.125rem;
-  height: 1.125rem;
-  background:
-    linear-gradient(var(--ink), var(--ink)) 0 0 / calc(50% - 1px)
-      calc(50% - 1px) no-repeat,
-    linear-gradient(var(--ink), var(--ink)) 0 100% / calc(50% - 1px)
-      calc(50% - 1px) no-repeat,
-    linear-gradient(var(--ink), var(--ink)) 100% 100% / calc(50% - 1px)
-      calc(50% - 1px) no-repeat;
-  outline: 1px solid var(--grid-strong);
-  outline-offset: 1px;
-}
-
 .landing-title {
   margin: 0;
   font-size: clamp(2rem, 1.4rem + 3vw, 3.5rem);

@@ -11,10 +11,10 @@ type StatusMessageProps = {
 };
 
 const toneClasses: Record<StatusTone, string> = {
-  danger: "border-red-200 bg-red-50 text-red-900",
-  info: "border-sky-200 bg-sky-50 text-sky-900",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  warning: "border-amber-200 bg-amber-50 text-amber-900",
+  danger: "border-red-600 bg-red-50 text-red-900",
+  info: "border-indigo-600 bg-indigo-50 text-indigo-950",
+  success: "border-emerald-600 bg-emerald-50 text-emerald-950",
+  warning: "border-amber-500 bg-amber-50 text-amber-950",
 };
 
 const toneLabels: Record<StatusTone, string> = {
@@ -26,9 +26,11 @@ const toneLabels: Record<StatusTone, string> = {
 
 export function StatusMessage({ children, title, tone = "info" }: StatusMessageProps) {
   return (
-    <div className={cn("rounded-xl border p-4", toneClasses[tone])} role={tone === "danger" ? "alert" : "status"}>
-      <p className="text-xs font-semibold uppercase tracking-wide">{toneLabels[tone]}</p>
-      <h2 className="mt-1 text-sm font-semibold">{title}</h2>
+    <div className={cn("rounded-sm border-l-[3px] px-4 py-3", toneClasses[tone])} role={tone === "danger" ? "alert" : "status"}>
+      <h2 className="text-sm font-bold">
+        <span className="mr-2 font-normal">{toneLabels[tone]}</span>
+        {title}
+      </h2>
       <div className="mt-1 text-sm leading-6">{children}</div>
     </div>
   );
