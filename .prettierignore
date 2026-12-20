@@ -1,0 +1,5 @@
+# 生成物・ローカルの記録（.gitignore の対象は Prettier が自動で除外する）
+drizzle/meta/
+.remember/
+# OpenSpec の変更履歴は、アーカイブ時点の記録としてそのまま残す
+openspec/changes/archive/
