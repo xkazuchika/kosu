@@ -19,12 +19,14 @@ export function MonthlyCloseStatusBadge({
   status: Status;
   kind?: "effort" | "cost";
 }) {
+  // 未確定は灰色、レビュー中は山吹、確定・承認は若竹（月末に締め終えた状態）。
+  // 原価は「工数確定済み」でもまだ未確認なので灰色のまま。
+  const settled =
+    kind === "cost"
+      ? status === "approved"
+      : status !== "open" && status !== "in_review";
   const tone =
-    status === "open"
-      ? "success"
-      : status === "in_review"
-        ? "warning"
-        : "neutral";
+    status === "in_review" ? "warning" : settled ? "success" : "neutral";
   const label =
     kind === "cost"
       ? {
