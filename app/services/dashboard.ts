@@ -1,0 +1,273 @@
+import type { KosuDatabase } from "~/db/client";
+import {
+  findDailyWorkLogByMemberAndDate,
+  listDailyWorkLogsByMemberAndMonth,
+  listDailyWorkLogsByMonth,
+} from "~/db/repositories/daily-work-logs";
+import {
+  listAllocationsByProject,
+  listAllocationsByWorkLog,
+} from "~/db/repositories/effort-allocations";
+import { findCapacityByMemberAndMonth } from "~/db/repositories/member-monthly-capacities";
+import { listMembers } from "~/db/repositories/members";
+import {
+  listMonthlyPlansByMemberAndMonth,
+  listMonthlyPlansByProject,
+} from "~/db/repositories/monthly-plans";
+import { listActiveAssignmentsByMember } from "~/db/repositories/project-assignments";
+import {
+  findProjectById,
+  listActiveProjects,
+  type ProjectType,
+} from "~/db/repositories/projects";
+import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
+import {
+  getMonthlyEffortSubmissionState,
+  getMonthlyEffortSubmissionSummary,
+} from "~/services/monthly-effort-submission";
+import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
+
+export type DashboardData = {
+  isAdmin: boolean;
+  today: string;
+  currentMonth: string;
+  todayInput: {
+    hasEntry: boolean;
+    totalWorkingHours: number;
+    allocatedHours: number;
+  };
+  monthlySummary: {
+    capacityHours: number | null;
+    plannedHours: number;
+    actualHours: number;
+    unallocatedHours: number;
+  };
+  assignedProjects: { id: string; name: string; code: string }[];
+  incompleteAllocationsCount: number;
+  closeStatus: "open" | "in_review" | "confirmed" | "approved";
+  monthlySubmission: {
+    isRequired: boolean;
+    status: "draft" | "submitted";
+    submittedAt: string | null;
+  };
+  teamSubmissionStatus: {
+    required: number;
+    submitted: number;
+    drafts: { memberId: string; displayName: string; href: string }[];
+  } | null;
+  teamInputStatus: {
+    total: number;
+    withEntry: number;
+    withIncompleteAllocation: number;
+  } | null;
+  memberTodayStatuses:
+    | {
+        memberId: string;
+        displayName: string;
+        hasEntry: boolean;
+        hasIncompleteAllocation: boolean;
+      }[]
+    | null;
+  projectSummaries:
+    | {
+        id: string;
+        name: string;
+        code: string;
+        projectType: ProjectType;
+        plannedHours: number;
+        actualHours: number;
+      }[]
+    | null;
+  overplannedMembers:
+    | {
+        memberId: string;
+        displayName: string;
+        capacityHours: number;
+        plannedHours: number;
+        overplannedHours: number;
+      }[]
+    | null;
+};
+
+/** ダッシュボードの表示内容。チーム全体の集計は管理者にだけ含める。 */
+export function getDashboardData(
+  db: KosuDatabase,
+  member: { id: string; role: string },
+): DashboardData {
+  const { today, currentMonth } = getWorkspaceCalendarContext(db);
+  const isAdmin = member.role === "admin";
+
+  const todayLog = findDailyWorkLogByMemberAndDate(db, member.id, today);
+  const monthLogs = listDailyWorkLogsByMemberAndMonth(
+    db,
+    member.id,
+    currentMonth,
+  );
+  const monthEntries = monthLogs.map((log) => ({
+    totalWorkingHours: log.totalWorkingHours,
+    allocatedHours: getAllocatedHours(db, log.id),
+  }));
+  const capacity = findCapacityByMemberAndMonth(db, member.id, currentMonth);
+  const actualHours = sumHours(monthEntries, "allocatedHours");
+  const plannedHours = sumHours(
+    listMonthlyPlansByMemberAndMonth(db, member.id, currentMonth),
+    "plannedHours",
+  );
+  const assignedProjects = listActiveAssignmentsByMember(db, member.id)
+    .map((a) => findProjectById(db, a.projectId))
+    .filter(
+      (p): p is NonNullable<typeof p> => p !== undefined && !p.isArchived,
+    );
+
+  const incompleteAllocationsCount = monthEntries.filter(
+    (entry) => entry.totalWorkingHours !== entry.allocatedHours,
+  ).length;
+
+  const closeState = getMonthlyPeriodState(db, currentMonth);
+  const submissionSummary = getMonthlyEffortSubmissionSummary(db, currentMonth);
+  const memberSubmission = getMonthlyEffortSubmissionState(
+    db,
+    member.id,
+    currentMonth,
+  );
+  const base: DashboardData = {
+    isAdmin,
+    today,
+    currentMonth,
+    todayInput: {
+      hasEntry: todayLog !== undefined,
+      totalWorkingHours: todayLog?.totalWorkingHours ?? 0,
+      allocatedHours: todayLog ? getAllocatedHours(db, todayLog.id) : 0,
+    },
+    monthlySummary: {
+      capacityHours: capacity?.capacityHours ?? null,
+      plannedHours,
+      actualHours,
+      unallocatedHours: actualHours - plannedHours,
+    },
+    assignedProjects: assignedProjects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      code: p.code,
+    })),
+    incompleteAllocationsCount,
+    closeStatus: closeState.status,
+    monthlySubmission: {
+      isRequired: submissionSummary.members.some(
+        (entry) => entry.member.id === member.id,
+      ),
+      status: memberSubmission.status,
+      submittedAt: memberSubmission.submittedAt,
+    },
+    teamSubmissionStatus: null,
+    teamInputStatus: null,
+    memberTodayStatuses: null,
+    projectSummaries: null,
+    overplannedMembers: null,
+  };
+
+  if (!isAdmin) {
+    return base;
+  }
+
+  return {
+    ...base,
+    ...getTeamData(db, today, currentMonth, submissionSummary),
+  };
+}
+
+function getTeamData(
+  db: KosuDatabase,
+  today: string,
+  currentMonth: string,
+  submissionSummary: ReturnType<typeof getMonthlyEffortSubmissionSummary>,
+) {
+  const activeMembers = listMembers(db).filter((m) => m.isActive);
+
+  const memberTodayStatuses = activeMembers.map((m) => {
+    const log = findDailyWorkLogByMemberAndDate(db, m.id, today);
+    return {
+      memberId: m.id,
+      displayName: m.displayName,
+      hasEntry: log !== undefined,
+      hasIncompleteAllocation: log
+        ? log.totalWorkingHours !== getAllocatedHours(db, log.id)
+        : false,
+    };
+  });
+
+  const monthLogIds = new Set(
+    listDailyWorkLogsByMonth(db, currentMonth).map((log) => log.id),
+  );
+  const projectSummaries = listActiveProjects(db).map((project) => ({
+    id: project.id,
+    name: project.name,
+    code: project.code,
+    projectType: project.projectType,
+    plannedHours: sumHours(
+      listMonthlyPlansByProject(db, project.id).filter(
+        (plan) => plan.month === currentMonth,
+      ),
+      "plannedHours",
+    ),
+    actualHours: sumHours(
+      listAllocationsByProject(db, project.id).filter((allocation) =>
+        monthLogIds.has(allocation.dailyWorkLogId),
+      ),
+      "allocatedHours",
+    ),
+  }));
+
+  const overplannedMembers = activeMembers
+    .map((m) => {
+      const cap = findCapacityByMemberAndMonth(db, m.id, currentMonth);
+      const planned = sumHours(
+        listMonthlyPlansByMemberAndMonth(db, m.id, currentMonth),
+        "plannedHours",
+      );
+      return {
+        memberId: m.id,
+        displayName: m.displayName,
+        capacityHours: cap?.capacityHours ?? 0,
+        plannedHours: planned,
+        overplannedHours:
+          cap && planned > cap.capacityHours ? planned - cap.capacityHours : 0,
+      };
+    })
+    .filter((m) => m.overplannedHours > 0);
+
+  return {
+    teamSubmissionStatus: {
+      required: submissionSummary.requiredCount,
+      submitted: submissionSummary.submittedCount,
+      drafts: submissionSummary.members
+        .filter((entry) => entry.status === "draft")
+        .map((entry) => ({
+          memberId: entry.member.id,
+          displayName: entry.member.displayName,
+          href: `/work-logs/month?month=${currentMonth}&memberId=${entry.member.id}`,
+        })),
+    },
+    teamInputStatus: {
+      total: activeMembers.length,
+      withEntry: memberTodayStatuses.filter((s) => s.hasEntry).length,
+      withIncompleteAllocation: memberTodayStatuses.filter(
+        (s) => s.hasIncompleteAllocation,
+      ).length,
+    },
+    memberTodayStatuses,
+    projectSummaries,
+    overplannedMembers,
+  };
+}
+
+function getAllocatedHours(db: KosuDatabase, dailyWorkLogId: string) {
+  return sumHours(
+    listAllocationsByWorkLog(db, dailyWorkLogId),
+    "allocatedHours",
+  );
+}
+
+function sumHours<K extends string>(rows: Record<K, number>[], key: K) {
+  return rows.reduce((sum, row) => sum + row[key], 0);
+}

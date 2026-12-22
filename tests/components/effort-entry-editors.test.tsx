@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, test } from "vitest";
 
-import { DailyEntryEditor } from "../../app/routes/work-logs.$date";
+import { DailyEntryEditor } from "../../app/components/daily-entry-editor";
 import { WeeklyEntryEditor } from "../../app/routes/work-logs.week";
 import { listWeekDates } from "../../app/lib/time";
 

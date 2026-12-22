@@ -278,7 +278,7 @@ export function getDailyEffortStartingPoint(
   );
 }
 
-function validateAllocationTarget(
+export function validateAllocationTarget(
   db: KosuDatabase,
   memberId: string,
   projectId: string,

@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Form, Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/work-logs.week";
 
@@ -26,6 +26,7 @@ import {
   getWeekdayLabel,
   isValidCalendarDate,
 } from "~/lib/time";
+import { useIsHydrated } from "~/lib/use-is-hydrated";
 import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { DailyEffortEntryError } from "~/services/daily-effort-entry";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
@@ -257,11 +258,7 @@ export function WeeklyEntryEditor({
   referencedOnlyProjectIds: string[];
   tasks: { id: string; name: string; projectId: string; isArchived: boolean }[];
 }) {
-  const isHydrated = useSyncExternalStore(
-    subscribeToHydration,
-    getClientHydrationState,
-    getServerHydrationState,
-  );
+  const isHydrated = useIsHydrated();
   const [draft, setDraft] = useState<WeeklyEffortDraft>(() => ({
     ...initialDraft,
     rows: initialDraft.rows.length
@@ -482,16 +479,4 @@ function emptyWeeklyRow(key: string): WeeklyEffortDraft["rows"][number] {
     allocationIds: {},
     hours: {},
   };
-}
-
-function subscribeToHydration() {
-  return () => {};
-}
-
-function getClientHydrationState() {
-  return true;
-}
-
-function getServerHydrationState() {
-  return false;
 }

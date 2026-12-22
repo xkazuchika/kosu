@@ -1,69 +1,48 @@
-import { useState, useSyncExternalStore } from "react";
-import { Form, Link, useLoaderData } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/work-logs.$date";
 
+import { DailyEntryEditor } from "~/components/daily-entry-editor";
 import {
   MonthlyCloseReadOnlyNotice,
   MonthlyCloseStatusBadge,
 } from "~/components/monthly-close-status";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input, Select } from "~/components/ui/form";
 import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
-import type { KosuDatabase } from "~/db/client";
+import { findDailyWorkLogByMemberAndDate } from "~/db/repositories/daily-work-logs";
+import { listAllocationsByWorkLog } from "~/db/repositories/effort-allocations";
+import { withoutMemberFinancials } from "~/db/repositories/members";
+import { withoutProjectFinancials } from "~/db/repositories/projects";
 import {
-  createDailyWorkLog,
-  findDailyWorkLogById,
-  findDailyWorkLogByMemberAndDate,
-  updateDailyWorkLog,
-} from "~/db/repositories/daily-work-logs";
-import {
-  createEffortAllocation,
-  deleteEffortAllocation,
-  findAllocationById,
-  listAllocationsByWorkLog,
-  listRecentlyUsedProjectIdsByMember,
-} from "~/db/repositories/effort-allocations";
-import {
-  findMemberById,
-  withoutMemberFinancials,
-} from "~/db/repositories/members";
-import {
-  findActiveAssignment,
-  listActiveAssignmentsByMember,
-} from "~/db/repositories/project-assignments";
-import {
-  findProjectById,
-  withoutProjectFinancials,
-} from "~/db/repositories/projects";
-import {
-  findTaskById,
-  listActiveTasksByProject,
-} from "~/db/repositories/tasks";
-import { requireAuth, resolveTargetMember } from "~/services/auth";
+  readDailyEffortDraft,
+  type DailyEffortFormDraft,
+} from "~/lib/daily-effort-draft";
 import { logRouteError } from "~/lib/log";
 import {
+  addCalendarDays,
   getWeekdayLabel,
   isSaturdayDate,
   isSundayDate,
   isValidCalendarDate,
   isValidDailyHours,
 } from "~/lib/time";
-import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
-import { invalidateMonthlyEffortSubmission } from "~/services/monthly-effort-submission";
-import {
-  requireUnlockedMonth,
-  runInUnlockedMonthTransaction,
-} from "~/services/period-lock";
-import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
+import { requireAuth, resolveTargetMember } from "~/services/auth";
 import {
   DailyEffortEntryError,
   getDailyEffortStartingPoint,
   saveDailyEffortEntry,
 } from "~/services/daily-effort-entry";
+import { getDailyEffortOptions } from "~/services/daily-effort-options";
+import {
+  copyPreviousDayEffort,
+  deleteDailyAllocation,
+  saveTotalWorkingHours,
+} from "~/services/daily-effort-updates";
+import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
+import { requireUnlockedMonth } from "~/services/period-lock";
 import { getMemberProjectEffortContext } from "~/services/project-effort";
+import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
 export const loader = async ({
   request,
@@ -95,78 +74,14 @@ export const loader = async ({
       workDate,
     );
     const allocations = workLog ? listAllocationsByWorkLog(db, workLog.id) : [];
-    const assignedProjectRecords = listActiveAssignmentsByMember(
-      db,
-      targetMemberId,
-    )
-      .map((a) => findProjectById(db, a.projectId))
-      .filter(
-        (p): p is NonNullable<typeof p> => p !== undefined && !p.isArchived,
-      );
-    const assignableProjectIds = new Set(
-      assignedProjectRecords.map((project) => project.id),
-    );
-    const referencedProjectRecords = [
-      ...new Set(allocations.map((allocation) => allocation.projectId)),
-    ]
-      .filter((projectId) => !assignableProjectIds.has(projectId))
-      .map((projectId) => findProjectById(db, projectId))
-      .filter((p): p is NonNullable<typeof p> => p !== undefined);
-    const selectableProjectRecords = [
-      ...assignedProjectRecords,
-      ...referencedProjectRecords,
-    ];
-    const activeTasks = selectableProjectRecords.flatMap((project) =>
-      listActiveTasksByProject(db, project.id).map((task) => ({
-        ...task,
-        projectName: project.name,
-      })),
-    );
-    const activeTaskIds = new Set(activeTasks.map((task) => task.id));
-    const projectNameById = new Map(
-      selectableProjectRecords.map((project) => [project.id, project.name]),
-    );
-    const referencedTasks = [
-      ...new Set(allocations.map((allocation) => allocation.taskId)),
-    ]
-      .filter(
-        (taskId): taskId is string =>
-          taskId !== null && !activeTaskIds.has(taskId),
-      )
-      .map((taskId) => findTaskById(db, taskId))
-      .filter((t): t is NonNullable<typeof t> => t !== undefined)
-      .map((task) => ({
-        ...task,
-        projectName: projectNameById.get(task.projectId) ?? "",
-      }));
-    const selectableTasks = [...activeTasks, ...referencedTasks];
-    const recentlyUsedProjectIds = listRecentlyUsedProjectIdsByMember(
-      db,
-      targetMemberId,
-      addDays(workDate, -60),
-    );
-    const recentOrder = new Map(
-      recentlyUsedProjectIds.map((projectId, index) => [projectId, index]),
-    );
-    const orderedProjectRecords = [...selectableProjectRecords].sort((a, b) => {
-      const aRecent = recentOrder.has(a.id);
-      const bRecent = recentOrder.has(b.id);
-
-      if (aRecent && bRecent) {
-        return (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0);
-      }
-
-      if (aRecent) return -1;
-      if (bRecent) return 1;
-
-      return 0;
+    const options = getDailyEffortOptions(db, {
+      allocations,
+      memberId: targetMemberId,
+      workDate,
     });
     const assignedProjects = isAdmin
-      ? orderedProjectRecords
-      : orderedProjectRecords.map(withoutProjectFinancials);
-    const referencedOnlyProjectIds = referencedProjectRecords.map(
-      (project) => project.id,
-    );
+      ? options.projects
+      : options.projects.map(withoutProjectFinancials);
 
     const closeState = getMonthlyPeriodState(db, month);
     const projectEffortContext = Object.fromEntries(
@@ -181,8 +96,8 @@ export const loader = async ({
       workLog,
       allocations,
       assignedProjects,
-      activeTasks: selectableTasks,
-      referencedOnlyProjectIds,
+      activeTasks: options.tasks,
+      referencedOnlyProjectIds: options.referencedOnlyProjectIds,
       isAdmin,
       targetMember: withoutMemberFinancials(targetMember),
       isLocked: closeState.isProtected,
@@ -212,7 +127,11 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
     if (!isValidCalendarDate(workDate)) {
       throw new Response("Bad Request", { status: 400 });
     }
-    const month = workDate.slice(0, 7);
+    const target = {
+      actorMemberId: currentMember.id,
+      memberId: targetMemberId,
+      workDate,
+    };
     const formData = await request.formData();
     const deleteAllocationId = String(
       formData.get("deleteAllocationId") ?? "",
@@ -220,34 +139,14 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
     const intent = String(formData.get("intent") ?? "").trim();
 
     if (deleteAllocationId) {
-      const allocation = findAllocationById(db, deleteAllocationId);
-      const allocationLog = allocation
-        ? findDailyWorkLogById(db, allocation.dailyWorkLogId)
-        : undefined;
-
       if (
-        !isOwnedAllocationOnDate(
-          allocation,
-          allocationLog,
-          targetMemberId,
-          workDate,
-        )
+        !deleteDailyAllocation(db, {
+          ...target,
+          allocationId: deleteAllocationId,
+        })
       ) {
         throw new Response("Not found", { status: 404 });
       }
-
-      const occurredAt = new Date().toISOString();
-      db.transaction((transaction) => {
-        const tx = transaction as unknown as KosuDatabase;
-        requireUnlockedMonth(tx, allocationLog!.workDate.slice(0, 7));
-        deleteEffortAllocation(tx, deleteAllocationId, occurredAt);
-        invalidateMonthlyEffortSubmission(tx, {
-          memberId: targetMemberId,
-          month: allocationLog!.workDate.slice(0, 7),
-          actorMemberId: currentMember.id,
-          occurredAt,
-        });
-      });
 
       return { success: "実績工数を 1 件削除しました。" };
     }
@@ -263,47 +162,17 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
         };
       }
 
-      const occurredAt = new Date().toISOString();
-      db.transaction((transaction) => {
-        const tx = transaction as unknown as KosuDatabase;
-        requireUnlockedMonth(tx, month);
-        const existing = findDailyWorkLogByMemberAndDate(
-          tx,
-          targetMemberId,
-          workDate,
-        );
-
-        if (existing) {
-          updateDailyWorkLog(tx, existing.id, { totalWorkingHours });
-        } else {
-          createDailyWorkLog(tx, {
-            memberId: targetMemberId,
-            workDate,
-            totalWorkingHours,
-          });
-        }
-        invalidateMonthlyEffortSubmission(tx, {
-          memberId: targetMemberId,
-          month,
-          actorMemberId: currentMember.id,
-          occurredAt,
-        });
-      });
+      saveTotalWorkingHours(db, { ...target, totalWorkingHours });
 
       return { success: "総稼働時間を保存しました。" };
     }
 
     if (intent === "copyPrevious") {
-      return copyPreviousDayEffort(
-        db,
-        targetMemberId,
-        workDate,
-        currentMember.id,
-      );
+      return copyPreviousDayEffort(db, target);
     }
 
     if (intent === "draftPlan" || intent === "draftRecent") {
-      requireUnlockedMonth(db, month);
+      requireUnlockedMonth(db, workDate.slice(0, 7));
       try {
         const startingPoint = getDailyEffortStartingPoint(db, {
           memberId: targetMemberId,
@@ -334,12 +203,10 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
     }
 
     if (intent === "saveDay") {
-      const draft = buildSubmittedDailyDraft(formData);
+      const draft = readDailyEffortDraft(formData);
       try {
         const result = saveDailyEffortEntry(db, {
-          actorMemberId: currentMember.id,
-          memberId: targetMemberId,
-          workDate,
+          ...target,
           totalWorkingHours: Number(draft.totalWorkingHours),
           rows: draft.rows
             .filter((row) => row.projectId || row.allocatedHours)
@@ -374,215 +241,6 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
   }
 };
 
-type SubmittedDailyDraft = {
-  totalWorkingHours: string;
-  rows: {
-    allocationId: string;
-    projectId: string;
-    taskId: string;
-    allocatedHours: string;
-    note: string;
-  }[];
-};
-
-function buildSubmittedDailyDraft(formData: FormData): SubmittedDailyDraft {
-  const allocationIds = formData.getAll("allocationId").map(String);
-  const projectIds = formData.getAll("projectId").map(String);
-  const taskIds = formData.getAll("taskId").map(String);
-  const hours = formData.getAll("allocatedHours").map(String);
-  const notes = formData.getAll("note").map(String);
-  const rowCount = Math.max(
-    allocationIds.length,
-    projectIds.length,
-    hours.length,
-    notes.length,
-  );
-  return {
-    totalWorkingHours: String(formData.get("totalWorkingHours") ?? ""),
-    rows: Array.from({ length: rowCount }, (_, index) => ({
-      allocationId: allocationIds[index] ?? "",
-      projectId: projectIds[index] ?? "",
-      taskId: taskIds[index] ?? "",
-      allocatedHours: hours[index] ?? "",
-      note: notes[index] ?? "",
-    })),
-  };
-}
-
-type DailyEntryResult = { success?: string; error?: string };
-
-type EffortAllocationRow = NonNullable<ReturnType<typeof findAllocationById>>;
-type DailyWorkLogRow = NonNullable<ReturnType<typeof findDailyWorkLogById>>;
-
-function isOwnedAllocationOnDate(
-  allocation: EffortAllocationRow | undefined,
-  allocationLog: DailyWorkLogRow | undefined,
-  memberId: string,
-  workDate: string,
-) {
-  return Boolean(
-    allocation &&
-    !allocation.deletedAt &&
-    allocationLog &&
-    !allocationLog.deletedAt &&
-    allocationLog.memberId === memberId &&
-    allocationLog.workDate === workDate,
-  );
-}
-
-function copyPreviousDayEffort(
-  db: KosuDatabase,
-  memberId: string,
-  workDate: string,
-  actorMemberId: string,
-): DailyEntryResult {
-  const previousDate = addDays(workDate, -1);
-  const currentLog = findDailyWorkLogByMemberAndDate(db, memberId, workDate);
-  const currentAllocations = currentLog
-    ? listAllocationsByWorkLog(db, currentLog.id)
-    : [];
-
-  if (currentAllocations.length > 0) {
-    return {
-      error: "既に実績工数が登録されているため、前日から複製できません。",
-    };
-  }
-
-  const previousLog = findDailyWorkLogByMemberAndDate(
-    db,
-    memberId,
-    previousDate,
-  );
-  const previousAllocations = previousLog
-    ? listAllocationsByWorkLog(db, previousLog.id)
-    : [];
-
-  if (!previousLog || previousAllocations.length === 0) {
-    return { error: "前日に複製する内容がありません。" };
-  }
-
-  const usable = previousAllocations.filter(
-    (allocation) =>
-      !validateAllocationTarget(
-        db,
-        memberId,
-        allocation.projectId,
-        allocation.taskId ?? undefined,
-      ),
-  );
-  const skipped = previousAllocations.filter((allocation) =>
-    validateAllocationTarget(
-      db,
-      memberId,
-      allocation.projectId,
-      allocation.taskId ?? undefined,
-    ),
-  );
-
-  if (usable.length === 0) {
-    return { error: "前日の実績に複製できる案件がないため、複製できません。" };
-  }
-
-  if (
-    !isValidDailyHours(previousLog.totalWorkingHours) ||
-    usable.some(
-      (allocation) => !isValidDailyHours(allocation.allocatedHours),
-    ) ||
-    usable.reduce((sum, allocation) => sum + allocation.allocatedHours, 0) > 24
-  ) {
-    return {
-      error: "前日の実績が1日の24h上限を超えているため、複製できません。",
-    };
-  }
-
-  const targetMember = findMemberById(db, memberId);
-
-  runInUnlockedMonthTransaction(db, workDate.slice(0, 7), (tx) => {
-    const workLog =
-      currentLog ??
-      createDailyWorkLog(tx, {
-        memberId,
-        workDate,
-        totalWorkingHours: previousLog.totalWorkingHours,
-      });
-
-    for (const allocation of usable) {
-      createEffortAllocation(tx, {
-        dailyWorkLogId: workLog.id,
-        memberId,
-        projectId: allocation.projectId,
-        taskId: allocation.taskId ?? null,
-        allocatedHours: allocation.allocatedHours,
-        note: allocation.note ?? undefined,
-        hourlyCostRateSnapshot: targetMember?.hourlyCostRate ?? null,
-      });
-    }
-    invalidateMonthlyEffortSubmission(tx, {
-      memberId,
-      month: workDate.slice(0, 7),
-      actorMemberId,
-    });
-  });
-
-  const skippedNames = [
-    ...new Set(
-      skipped.map(
-        (allocation) => findProjectById(db, allocation.projectId)?.name ?? "",
-      ),
-    ),
-  ].filter((name) => name !== "");
-  const skippedSuffix =
-    skippedNames.length > 0 ? `（スキップ: ${skippedNames.join("、")}）` : "";
-
-  return {
-    success: `前日（${previousDate}）から ${usable.length} 件を複製しました。${skippedSuffix}`,
-  };
-}
-
-function validateAllocationTarget(
-  db: KosuDatabase,
-  memberId: string,
-  projectId: string,
-  taskId?: string,
-  existing?: { projectId: string; taskId: string | null },
-) {
-  const project = findProjectById(db, projectId);
-
-  if (!project) {
-    return "有効な案件を選択してください。";
-  }
-
-  const keepsExistingProject = existing?.projectId === projectId;
-
-  if (!keepsExistingProject) {
-    if (project.isArchived) {
-      return "有効な案件を選択してください。";
-    }
-
-    if (!findActiveAssignment(db, memberId, projectId)) {
-      return "アサインされていない案件には実績工数を登録できません。";
-    }
-  }
-
-  if (!taskId) {
-    return undefined;
-  }
-
-  const task = findTaskById(db, taskId);
-
-  if (!task || task.projectId !== projectId) {
-    return "有効なタスクを選択してください。";
-  }
-
-  const keepsExistingTask = existing?.taskId === taskId;
-
-  if (!keepsExistingTask && task.isArchived) {
-    return "有効なタスクを選択してください。";
-  }
-
-  return undefined;
-}
-
 export const meta: Route.MetaFunction = () => [
   { title: "日別工数実績入力 | kosu" },
 ];
@@ -603,17 +261,17 @@ export default function WorkLogEntry({ actionData }: Route.ComponentProps) {
     isLocked,
     projectEffortContext,
   } = useLoaderData<typeof loader>();
-  const previousDate = addDays(workDate, -1);
-  const nextDate = addDays(workDate, 1);
+  const previousDate = addCalendarDays(workDate, -1);
+  const nextDate = addCalendarDays(workDate, 1);
   const memberQuery =
     targetMember.id !== currentMemberId ? `?memberId=${targetMember.id}` : "";
   const weekQuery = new URLSearchParams({ date: workDate });
   if (targetMember.id !== currentMemberId)
     weekQuery.set("memberId", targetMember.id);
   const returnedDraft = (
-    actionData as { draft?: SubmittedDailyDraft } | undefined
+    actionData as { draft?: DailyEffortFormDraft } | undefined
   )?.draft;
-  const initialDraft: SubmittedDailyDraft = returnedDraft ?? {
+  const initialDraft: DailyEffortFormDraft = returnedDraft ?? {
     totalWorkingHours: workLog ? String(workLog.totalWorkingHours) : "",
     rows: allocations.map((allocation) => ({
       allocationId: allocation.id,
@@ -700,323 +358,4 @@ export default function WorkLogEntry({ actionData }: Route.ComponentProps) {
       </Card>
     </div>
   );
-}
-
-type EditorRow = SubmittedDailyDraft["rows"][number] & { key: string };
-
-export function DailyEntryEditor({
-  activeTasks,
-  assignedProjects,
-  initialDraft,
-  isLocked,
-  projectEffortContext,
-  referencedOnlyProjectIds,
-}: {
-  activeTasks: {
-    id: string;
-    name: string;
-    projectId: string;
-    isArchived: boolean;
-  }[];
-  assignedProjects: { id: string; name: string; isArchived: boolean }[];
-  initialDraft: SubmittedDailyDraft;
-  isLocked: boolean;
-  projectEffortContext: Record<
-    string,
-    { plannedHours: number; actualHours: number; balanceHours: number }
-  >;
-  referencedOnlyProjectIds: string[];
-}) {
-  const isHydrated = useSyncExternalStore(
-    subscribeToHydration,
-    getClientHydrationState,
-    getServerHydrationState,
-  );
-  const [totalWorkingHours, setTotalWorkingHours] = useState(
-    initialDraft.totalWorkingHours,
-  );
-  const [rows, setRows] = useState<EditorRow[]>(() =>
-    (initialDraft.rows.length > 0 ? initialDraft.rows : [emptyEditorRow()]).map(
-      (row, index) => ({
-        ...row,
-        key: `${row.allocationId || "new"}-${index}`,
-      }),
-    ),
-  );
-  const total = Number(totalWorkingHours) || 0;
-  const allocated = rows.reduce(
-    (sum, row) => sum + (Number(row.allocatedHours) || 0),
-    0,
-  );
-  const remaining = total - allocated;
-  const referencedOnly = new Set(referencedOnlyProjectIds);
-
-  function updateRow(key: string, values: Partial<EditorRow>) {
-    setRows((current) =>
-      current.map((row) => (row.key === key ? { ...row, ...values } : row)),
-    );
-  }
-
-  return (
-    <Form className="space-y-5" data-entry-ready={isHydrated} method="post">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <Field label="実際の総稼働時間（0.25h 単位）">
-          <Input
-            disabled={isLocked}
-            min="0.25"
-            name="totalWorkingHours"
-            onChange={(event) => setTotalWorkingHours(event.target.value)}
-            step="0.25"
-            type="number"
-            value={totalWorkingHours}
-            required
-          />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={isLocked}
-            formNoValidate
-            name="intent"
-            type="submit"
-            value="draftPlan"
-            variant="outline"
-          >
-            今日の予定から下書き
-          </Button>
-          <Button
-            disabled={isLocked}
-            formNoValidate
-            name="intent"
-            type="submit"
-            value="draftRecent"
-            variant="outline"
-          >
-            直近勤務日から下書き
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
-        <span>
-          総稼働: <strong>{total}h</strong>
-        </span>
-        <span>
-          割当済み: <strong>{allocated}h</strong>
-        </span>
-        <span
-          className={remaining === 0 ? "text-emerald-700" : "text-amber-700"}
-        >
-          <strong>
-            {remaining === 0
-              ? "割当完了"
-              : remaining > 0
-                ? `未割当 ${remaining}h`
-                : `超過 ${Math.abs(remaining)}h`}
-          </strong>
-        </span>
-      </div>
-
-      {assignedProjects.length === 0 ? (
-        <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-          アサインされている案件がありません。管理者にアサインを依頼するか、セルフアサインで案件を追加してください。
-        </p>
-      ) : null}
-
-      <div className="overflow-x-auto rounded-xl border border-slate-200">
-        <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 text-left text-slate-600">
-            <tr>
-              <th className="px-3 py-2">案件</th>
-              <th className="px-3 py-2">タスク</th>
-              <th className="px-3 py-2">実績時間</th>
-              <th className="px-3 py-2">備考</th>
-              <th className="px-3 py-2">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, rowIndex) => {
-              const progress = projectEffortContext[row.projectId];
-              const projectTasks = activeTasks.filter(
-                (task) => task.projectId === row.projectId,
-              );
-              return (
-                <tr
-                  className="border-t border-slate-100 align-top"
-                  key={row.key}
-                >
-                  <td className="min-w-52 px-3 py-3">
-                    <input
-                      name="allocationId"
-                      type="hidden"
-                      value={row.allocationId}
-                    />
-                    <Select
-                      aria-label={`案件 ${rowIndex + 1}`}
-                      disabled={isLocked}
-                      name="projectId"
-                      onChange={(event) =>
-                        updateRow(row.key, {
-                          projectId: event.target.value,
-                          taskId: "",
-                        })
-                      }
-                      value={row.projectId}
-                    >
-                      <option value="">選択</option>
-                      {assignedProjects.map((project) => (
-                        <option key={project.id} value={project.id}>
-                          {project.name}
-                          {referencedOnly.has(project.id)
-                            ? `（${project.isArchived ? "アーカイブ済み" : "アサイン解除済み"}）`
-                            : ""}
-                        </option>
-                      ))}
-                    </Select>
-                    {progress ? (
-                      <p className="mt-1 text-xs text-slate-500">
-                        今月 {progress.actualHours} / {progress.plannedHours}h ·
-                        残り {progress.balanceHours}h
-                      </p>
-                    ) : null}
-                  </td>
-                  <td className="min-w-44 px-3 py-3">
-                    <Select
-                      aria-label={`タスク ${rowIndex + 1}`}
-                      disabled={isLocked || !row.projectId}
-                      name="taskId"
-                      onChange={(event) =>
-                        updateRow(row.key, { taskId: event.target.value })
-                      }
-                      value={row.taskId}
-                    >
-                      <option value="">未指定</option>
-                      {projectTasks.map((task) => (
-                        <option key={task.id} value={task.id}>
-                          {task.name}
-                          {task.isArchived ? "（アーカイブ済み）" : ""}
-                        </option>
-                      ))}
-                    </Select>
-                  </td>
-                  <td className="min-w-36 px-3 py-3">
-                    <Input
-                      aria-label={`実績時間 ${rowIndex + 1}`}
-                      disabled={isLocked}
-                      min="0.25"
-                      name="allocatedHours"
-                      onChange={(event) =>
-                        updateRow(row.key, {
-                          allocatedHours: event.target.value,
-                        })
-                      }
-                      step="0.25"
-                      type="number"
-                      value={row.allocatedHours}
-                    />
-                    <Button
-                      className="mt-1 px-2 py-1 text-xs"
-                      disabled={isLocked || remaining <= 0 || !row.projectId}
-                      onClick={() =>
-                        updateRow(row.key, {
-                          allocatedHours: String(
-                            (Number(row.allocatedHours) || 0) + remaining,
-                          ),
-                        })
-                      }
-                      variant="ghost"
-                    >
-                      残りを全部
-                    </Button>
-                  </td>
-                  <td className="min-w-48 px-3 py-3">
-                    <Input
-                      aria-label={`備考 ${rowIndex + 1}`}
-                      disabled={isLocked}
-                      name="note"
-                      onChange={(event) =>
-                        updateRow(row.key, { note: event.target.value })
-                      }
-                      type="text"
-                      value={row.note}
-                    />
-                  </td>
-                  <td className="px-3 py-3">
-                    <Button
-                      disabled={isLocked || rows.length === 1}
-                      onClick={() =>
-                        setRows((current) =>
-                          current.filter((item) => item.key !== row.key),
-                        )
-                      }
-                      variant="outline"
-                    >
-                      行を削除
-                    </Button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <Button
-          disabled={isLocked}
-          onClick={() =>
-            setRows((current) => [
-              ...current,
-              {
-                ...emptyEditorRow(),
-                key: `new-${Date.now()}-${current.length}`,
-              },
-            ])
-          }
-          variant="outline"
-        >
-          行を追加
-        </Button>
-        <Button
-          disabled={isLocked}
-          name="intent"
-          type="submit"
-          value="saveDay"
-          variant="primary"
-        >
-          実績をまとめて保存
-        </Button>
-      </div>
-      <p className="text-xs text-slate-500">
-        総稼働時間は実際に働いた時間です。8時間固定ではなく、短時間勤務や残業をそのまま入力できます。
-      </p>
-    </Form>
-  );
-}
-
-function emptyEditorRow(): SubmittedDailyDraft["rows"][number] {
-  return {
-    allocationId: "",
-    projectId: "",
-    taskId: "",
-    allocatedHours: "",
-    note: "",
-  };
-}
-
-function subscribeToHydration() {
-  return () => {};
-}
-
-function getClientHydrationState() {
-  return true;
-}
-
-function getServerHydrationState() {
-  return false;
-}
-
-function addDays(date: string, days: number) {
-  const value = new Date(`${date}T00:00:00.000Z`);
-  value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
 }
