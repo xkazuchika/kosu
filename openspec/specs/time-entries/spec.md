@@ -356,7 +356,7 @@ The system SHALL prevent daily allocation plan changes and planned-to-actual cop
 
 ### Requirement: Daily allocation plans copy to actuals
 
-The system SHALL copy daily allocation plans into actual daily work logs and effort allocations only for dates without existing actual allocations.
+The system SHALL copy daily allocation plans into actual daily work logs and effort allocations only for dates up to the workspace's current date that have no existing actual allocations.
 
 #### Scenario: Copy creates work log and allocations
 
@@ -386,7 +386,12 @@ The system SHALL copy daily allocation plans into actual daily work logs and eff
 #### Scenario: Copy reports summary
 
 - **WHEN** a planned-to-actual copy finishes
-- **THEN** the system reports copied dates, created allocations, skipped dates with existing allocations, and dates without plans
+- **THEN** the system reports copied dates, created allocations, skipped dates with existing allocations, skipped future dates, and dates without plans
+
+#### Scenario: Copy skips future dates
+
+- **WHEN** a user copies daily plans for a month containing plans dated after the workspace's current date
+- **THEN** the system creates no work logs or allocations for those dates, so planned work is not counted as actual effort
 
 ### Requirement: Monthly work-log bulk entry atomicity
 

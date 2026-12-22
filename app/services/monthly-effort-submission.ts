@@ -9,7 +9,15 @@ import {
   listRequiredMonthlyEffortMemberIds,
   submitMonthlyEffortSubmission,
 } from "~/db/repositories/monthly-effort-submissions";
+import {
+  getCalendarDate,
+  getMonthTiming,
+  isWeekendDate,
+  listMonthDates,
+  parseStoredTimestamp,
+} from "~/lib/time";
 import { requireOpenMonth, validateMonth } from "~/services/monthly-cost-close";
+import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
 const epsilon = 0.0001;
 
@@ -69,6 +77,41 @@ export function listUnbalancedMonthlyWorkDates(
     .map((workLog) => workLog.workDate);
 }
 
+/**
+ * 今日までの平日のうち、勤務の記録がない日。休みかどうかは分からないため、確認用に使う。
+ * 登録日と最初の記録のどちらよりも前の日は、利用開始前とみなして除く。
+ */
+export function listMissingWeekdays(
+  db: KosuDatabase,
+  member: { id: string; createdAt: string },
+  month: string,
+) {
+  validateMonth(month);
+  const { timeZone, today } = getWorkspaceCalendarContext(db);
+  const loggedDates = listDailyWorkLogsByMemberAndMonth(
+    db,
+    member.id,
+    month,
+  ).map((workLog) => workLog.workDate);
+  const logged = new Set(loggedDates);
+  const registeredDate = getCalendarDate(
+    parseStoredTimestamp(member.createdAt),
+    timeZone,
+  );
+  const firstDate =
+    loggedDates[0] && loggedDates[0] < registeredDate
+      ? loggedDates[0]
+      : registeredDate;
+
+  return listMonthDates(month).filter(
+    (date) =>
+      date >= firstDate &&
+      date <= today &&
+      !isWeekendDate(date) &&
+      !logged.has(date),
+  );
+}
+
 export function submitMonthlyEffort(
   db: KosuDatabase,
   input: {
@@ -83,6 +126,12 @@ export function submitMonthlyEffort(
   return db.transaction((transaction) => {
     const tx = transaction as unknown as KosuDatabase;
     requireOpenMonth(tx, input.month);
+    const { today } = getWorkspaceCalendarContext(tx);
+    if (getMonthTiming(input.month, today) === "future") {
+      throw new MonthlyEffortSubmissionError(
+        `${input.month} はまだ始まっていないため、提出できません。`,
+      );
+    }
 
     const actor = findMemberById(tx, input.actorMemberId);
     const target = findMemberById(tx, input.memberId);

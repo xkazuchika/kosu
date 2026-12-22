@@ -3,18 +3,35 @@ import { listDailyWorkLogsByMonth } from "~/db/repositories/daily-work-logs";
 import { listAllocationsByWorkLog } from "~/db/repositories/effort-allocations";
 import { listMembers } from "~/db/repositories/members";
 import { validateMonth } from "./monthly-cost-close";
-import { getMonthlyEffortSubmissionSummary } from "./monthly-effort-submission";
+import {
+  getMonthlyEffortSubmissionSummary,
+  listMissingWeekdays,
+} from "./monthly-effort-submission";
 import type { MonthlyCostIssue } from "./monthly-cost-completeness";
 
 export function getMonthlyEffortCompleteness(db: KosuDatabase, month: string) {
   validateMonth(month);
   const blockers: MonthlyCostIssue[] = [];
+  const warnings: MonthlyCostIssue[] = [];
   const memberById = new Map(
     listMembers(db).map((member) => [member.id, member]),
   );
   const workLogs = listDailyWorkLogsByMonth(db, month);
   const epsilon = 0.0001;
   for (const entry of getMonthlyEffortSubmissionSummary(db, month).members) {
+    const missingWeekdays = listMissingWeekdays(db, entry.member, month);
+    if (missingWeekdays.length > 0) {
+      warnings.push({
+        code: "MISSING_WEEKDAY_ENTRY",
+        severity: "warning",
+        key: `MISSING_WEEKDAY_ENTRY:${entry.member.id}:${month}`,
+        title: "平日の未入力があります",
+        detail: `${entry.member.displayName} / ${missingWeekdays.length} 日: ${missingWeekdays.map((date) => date.slice(5)).join("、")}`,
+        href: `/work-logs/month?month=${month}&memberId=${entry.member.id}`,
+        memberId: entry.member.id,
+      });
+    }
+
     if (entry.status === "submitted") continue;
 
     blockers.push({
@@ -51,5 +68,5 @@ export function getMonthlyEffortCompleteness(db: KosuDatabase, month: string) {
     });
   }
 
-  return { blockers };
+  return { blockers, warnings };
 }

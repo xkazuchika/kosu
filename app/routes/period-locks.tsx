@@ -19,7 +19,7 @@ import {
 } from "~/db/repositories/monthly-cost-closes";
 import { listMembers } from "~/db/repositories/members";
 import { logInfo, logRouteError } from "~/lib/log";
-import { isValidMonth, resolveMonth } from "~/lib/time";
+import { getMonthTiming, isValidMonth, resolveMonth } from "~/lib/time";
 import { requireAdministrator } from "~/services/auth";
 import { approveMonthlyCostClose } from "~/services/monthly-cost-approval";
 import { getMonthlyCostCompleteness } from "~/services/monthly-cost-completeness";
@@ -30,6 +30,7 @@ import {
   reopenMonthlyCostClose,
   startMonthlyCostReview,
 } from "~/services/monthly-cost-close";
+import { getUnconfirmedPreviousMonth } from "~/services/previous-month-closing";
 import { listProjectFinancialReview } from "~/services/project-financials";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
@@ -39,8 +40,11 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   try {
     requireAdministrator(db, request);
     const url = new URL(request.url);
-    const { currentMonth } = getWorkspaceCalendarContext(db);
-    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
+    const { currentMonth, today } = getWorkspaceCalendarContext(db);
+    const month = resolveMonth(
+      url.searchParams.get("month"),
+      getUnconfirmedPreviousMonth(db, currentMonth)?.month ?? currentMonth,
+    );
     const state = getMonthlyCostCloseState(db, month);
     const completeness =
       state.status === "approved"
@@ -52,6 +56,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
     return {
       month,
+      monthTiming: getMonthTiming(month, today),
       state,
       completeness,
       periodState: getMonthlyPeriodState(db, month),
@@ -98,6 +103,15 @@ export const action = async ({ request }: Route.ActionArgs) => {
     }
 
     if (intent === "startEffortReview") {
+      const { today } = getWorkspaceCalendarContext(db);
+      if (
+        getMonthTiming(month, today) === "in_progress" &&
+        formData.get("confirmEarlyClose") !== "on"
+      ) {
+        return {
+          error: `${month} はまだ終わっていません。以降の入力ができなくなることを確認してから、もう一度開始してください。`,
+        };
+      }
       startMonthlyEffortReview(db, { month, actorMemberId: member.id });
       logInfo("monthly_close.effort_reviewed", "工数レビューを開始しました", {
         month,
@@ -198,6 +212,7 @@ export const meta: Route.MetaFunction = () => [{ title: "月次締め | kosu" }]
 export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
   const {
     month,
+    monthTiming,
     state,
     periodState,
     effortCompleteness,
@@ -268,10 +283,28 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
 
           <h2 className="text-lg font-semibold">工数の確認・確定</h2>
           {periodState.effortStatus === "open" ? (
-            <Form method="post">
+            <Form className="space-y-3" key={month} action={`/period-locks?month=${month}`} method="post">
               <input name="month" type="hidden" value={month} />
+              {monthTiming === "future" ? (
+                <p className="text-sm text-slate-600">
+                  まだ始まっていない月のため、締められません。
+                </p>
+              ) : null}
+              {monthTiming === "in_progress" ? (
+                <label className="flex items-start gap-2 text-sm text-slate-800">
+                  <input
+                    className="mt-1"
+                    name="confirmEarlyClose"
+                    required
+                    type="checkbox"
+                  />
+                  {month}{" "}
+                  はまだ終わっていません。始めると、月末までの入力もできなくなることを確認しました。
+                </label>
+              ) : null}
               <Button
                 disabled={
+                  monthTiming === "future" ||
                   effortCompleteness.blockers.length > 0 ||
                   state.status !== "open"
                 }
@@ -284,7 +317,7 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
               </Button>
             </Form>
           ) : periodState.effortStatus === "in_review" ? (
-            <Form method="post">
+            <Form action={`/period-locks?month=${month}`} method="post">
               <input name="month" type="hidden" value={month} />
               <Button
                 disabled={effortCompleteness.blockers.length > 0}
@@ -324,6 +357,16 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
         state={state.status}
         title={`工数の確認事項（${effortCompleteness.blockers.length}件）`}
       />
+      {periodState.effortStatus !== "confirmed" &&
+      effortCompleteness.warnings.length > 0 ? (
+        <IssueSection
+          description="祝日や休暇なら対応は不要です。未入力の日があっても確定できます。"
+          issues={effortCompleteness.warnings}
+          month={month}
+          state={state.status}
+          title={`平日の未入力（${effortCompleteness.warnings.length}名）`}
+        />
+      ) : null}
 
       <details className="space-y-4 rounded-xl border border-slate-200 p-4">
         <summary className="cursor-pointer font-semibold text-slate-900">
@@ -342,7 +385,7 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
             表示値は原価承認時のスナップショットです。現在の案件・単価変更の影響を受けません。
           </p>
         ) : (
-          <Form method="post">
+          <Form action={`/period-locks?month=${month}`} method="post">
             <input name="month" type="hidden" value={month} />
             <Button
               disabled={
@@ -450,7 +493,7 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
             </p>
             <Form
               className="flex flex-col gap-3 sm:flex-row sm:items-end"
-              method="post"
+              action={`/period-locks?month=${month}`} method="post"
             >
               <input name="month" type="hidden" value={month} />
               <div className="min-w-0 flex-1">
@@ -522,11 +565,13 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
 }
 
 function IssueSection({
+  description,
   issues,
   month,
   state,
   title,
 }: {
+  description?: string;
   issues: Awaited<ReturnType<typeof loader>>["completeness"]["blockers"];
   month: string;
   state: "open" | "in_review" | "approved";
@@ -536,6 +581,9 @@ function IssueSection({
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
+        {description ? (
+          <p className="mt-1 text-sm text-slate-600">{description}</p>
+        ) : null}
       </CardHeader>
       <CardContent>
         {issues.length === 0 ? (
@@ -558,7 +606,7 @@ function IssueSection({
                 {state === "open" && issue.correction ? (
                   <Form
                     className="mt-3 grid gap-2 sm:grid-cols-[10rem_1fr_auto]"
-                    method="post"
+                    action={`/period-locks?month=${month}`} method="post"
                   >
                     <input name="month" type="hidden" value={month} />
                     <input

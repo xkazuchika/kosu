@@ -5,8 +5,10 @@ import {
   getOrCreateMonthlyCostClose,
   updateMonthlyCostClose,
 } from "~/db/repositories/monthly-cost-closes";
+import { getMonthTiming } from "~/lib/time";
 import { validateMonth } from "./monthly-cost-close";
 import { getMonthlyEffortCompleteness } from "./monthly-effort-completeness";
+import { getWorkspaceCalendarContext } from "./workspace-calendar";
 
 export function requireCloseAdministrator(db: KosuDatabase, memberId: string) {
   const actor = findMemberById(db, memberId);
@@ -29,6 +31,12 @@ function transitionEffort(
     (transaction) => {
       const tx = transaction as unknown as KosuDatabase;
       requireCloseAdministrator(tx, input.actorMemberId);
+      const { today } = getWorkspaceCalendarContext(tx);
+      if (getMonthTiming(input.month, today) === "future") {
+        throw new Error(
+          `${input.month} はまだ始まっていないため、締められません。`,
+        );
+      }
       const close = getOrCreateMonthlyCostClose(tx, input.month);
       const expected = nextStatus === "in_review" ? "open" : "in_review";
       if (

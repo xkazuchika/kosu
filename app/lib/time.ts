@@ -146,3 +146,19 @@ export function listWeekDates(dateString: string) {
     addCalendarDays(monday, index),
   );
 }
+
+export function getPreviousMonth(month: string) {
+  return addCalendarDays(`${month}-01`, -1).slice(0, 7);
+}
+
+/** 今日から見た月の時期。末日は、その月の締めを始められる日として ended に含める。 */
+export function getMonthTiming(month: string, today: string) {
+  if (month > today.slice(0, 7)) return "future";
+  const lastDate = listMonthDates(month).at(-1) ?? "";
+  return today < lastDate ? "in_progress" : "ended";
+}
+
+/** DB に保存した日時を読む。SQLite の CURRENT_TIMESTAMP は UTC だが、時差の表記がない。 */
+export function parseStoredTimestamp(value: string) {
+  return new Date(value.includes(" ") ? `${value.replace(" ", "T")}Z` : value);
+}

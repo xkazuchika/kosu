@@ -12,6 +12,7 @@ import {
 import { AdminDashboard } from "~/components/admin-dashboard";
 import { SectionHeading, SummaryCard } from "~/components/dashboard-sections";
 import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
+import { PreviousMonthNotice } from "~/components/previous-month-notice";
 import { Badge } from "~/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
@@ -61,6 +62,10 @@ export default function Dashboard() {
           />
         </div>
       </div>
+
+      {data.previousMonth ? (
+        <PreviousMonthNotice previousMonth={data.previousMonth} />
+      ) : null}
 
       <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="overflow-hidden border-t-[3px] border-t-amber-500">

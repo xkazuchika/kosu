@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { DatabaseConnection, KosuDatabase } from "../../app/db/client";
 import {
@@ -271,6 +271,37 @@ describe("daily allocation plan service", () => {
     expect(secondSummary.copiedDates).toBe(0);
     expect(secondSummary.createdAllocations).toBe(0);
     expect(secondSummary.skippedExistingActualDates).toBe(3);
+  });
+
+  test("copies plans up to today and leaves future plans as plans", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-10T12:00:00.000Z"));
+    try {
+      const { member, project } = setupAssignedProject();
+      for (const planDate of ["2026-07-09", "2026-07-10", "2026-07-13"]) {
+        upsertDailyAllocationPlan(db, {
+          memberId: member.id,
+          projectId: project.id,
+          planDate,
+          plannedHours: 4,
+        });
+      }
+
+      expect(
+        copyDailyAllocationPlansToActuals(db, {
+          memberId: member.id,
+          month: "2026-07",
+        }),
+      ).toMatchObject({ copiedDates: 2, skippedFutureDates: 1 });
+      expect(
+        findDailyWorkLogByMemberAndDate(db, member.id, "2026-07-10"),
+      ).toBeDefined();
+      expect(
+        findDailyWorkLogByMemberAndDate(db, member.id, "2026-07-13"),
+      ).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("plan-to-actual copy invalidates after copying but skipped and failed copies preserve submission", () => {

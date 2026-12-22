@@ -31,6 +31,7 @@ import {
 } from "~/db/repositories/members";
 import {
   formatSignedHours,
+  getMonthTiming,
   getWeekdayLabel,
   isSaturdayDate,
   isSundayDate,
@@ -45,6 +46,7 @@ import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import {
   getMonthlyEffortSubmissionState,
   invalidateMonthlyEffortSubmission,
+  listMissingWeekdays,
   listRequiredMonthlyEffortMembers,
   listUnbalancedMonthlyWorkDates,
   MonthlyEffortSubmissionError,
@@ -60,7 +62,7 @@ export const loader = async ({ request }: { request: Request }) => {
     const currentMember = requireAuth(db, request);
 
     const url = new URL(request.url);
-    const { currentMonth } = getWorkspaceCalendarContext(db);
+    const { currentMonth, today } = getWorkspaceCalendarContext(db);
     const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const requestedMemberId = url.searchParams.get("memberId");
     const isAdmin = currentMember.role === "admin";
@@ -135,7 +137,14 @@ export const loader = async ({ request }: { request: Request }) => {
       submission: {
         ...submissionState,
         invalidatedByName: invalidatedBy?.displayName ?? null,
+        isFutureMonth: getMonthTiming(month, today) === "future",
         isRequired: requiredMemberIds.has(targetMemberId),
+        missingWeekdays:
+          !isLocked &&
+          submissionState.status === "draft" &&
+          requiredMemberIds.has(targetMemberId)
+            ? listMissingWeekdays(db, targetMember, month)
+            : [],
         submittedByName: submittedBy?.displayName ?? null,
         unbalancedDates: listUnbalancedMonthlyWorkDates(
           db,
@@ -432,18 +441,26 @@ export default function WorkLogMonth() {
                   <p className="font-medium text-amber-800">
                     勤務時間と配賦時間が一致しない日があります。
                   </p>
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    {submission.unbalancedDates.map((workDate) => (
-                      <Link
-                        className="text-sky-700 hover:underline"
-                        key={workDate}
-                        to={`/work-logs/${workDate}${memberQuery ? `?${memberQuery.slice(1)}` : ""}`}
-                      >
-                        {workDate}
-                      </Link>
-                    ))}
-                  </div>
+                  <WorkDateLinks
+                    dates={submission.unbalancedDates}
+                    memberQuery={memberQuery}
+                  />
                 </div>
+              ) : null}
+              {submission.missingWeekdays.length > 0 ? (
+                <div>
+                  <p className="font-medium text-amber-800">
+                    平日の未入力が {submission.missingWeekdays.length}{" "}
+                    日あります。休みの日なら、このまま提出できます。
+                  </p>
+                  <WorkDateLinks
+                    dates={submission.missingWeekdays}
+                    memberQuery={memberQuery}
+                  />
+                </div>
+              ) : null}
+              {submission.isFutureMonth ? (
+                <p>まだ始まっていない月のため、提出できません。</p>
               ) : null}
               {actionData?.unbalancedDates?.length ? (
                 <p className="text-amber-800">
@@ -459,6 +476,7 @@ export default function WorkLogMonth() {
               <Button
                 disabled={
                   isLocked ||
+                  submission.isFutureMonth ||
                   !submission.isRequired ||
                   submission.status === "submitted" ||
                   submission.unbalancedDates.length > 0
@@ -559,6 +577,28 @@ export default function WorkLogMonth() {
           </Form>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function WorkDateLinks({
+  dates,
+  memberQuery,
+}: {
+  dates: string[];
+  memberQuery: string;
+}) {
+  return (
+    <div className="mt-1 flex flex-wrap gap-2">
+      {dates.map((workDate) => (
+        <Link
+          className="text-sky-700 hover:underline"
+          key={workDate}
+          to={`/work-logs/${workDate}${memberQuery ? `?${memberQuery.slice(1)}` : ""}`}
+        >
+          {workDate}
+        </Link>
+      ))}
     </div>
   );
 }

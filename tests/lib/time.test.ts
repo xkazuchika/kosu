@@ -5,6 +5,8 @@ import {
   formatSignedHours,
   getCalendarDate,
   getCalendarMonth,
+  getMonthTiming,
+  getPreviousMonth,
   getWeekdayLabel,
   isSaturdayDate,
   isSundayDate,
@@ -16,6 +18,7 @@ import {
   listMonthDates,
   listWeekDates,
   normalizeTimeZone,
+  parseStoredTimestamp,
   resolveMonth,
 } from "../../app/lib/time";
 
@@ -110,4 +113,20 @@ test("week helpers return Monday through Sunday across month boundaries", () => 
     "2026-07-05",
   ]);
   expect(addCalendarDays("2026-12-31", 1)).toBe("2027-01-01");
+});
+
+test("month timing treats the last day as ready to close", () => {
+  expect(getPreviousMonth("2027-01")).toBe("2026-12");
+  expect(getMonthTiming("2027-01", "2026-12-31")).toBe("future");
+  expect(getMonthTiming("2026-12", "2026-12-30")).toBe("in_progress");
+  expect(getMonthTiming("2026-12", "2026-12-31")).toBe("ended");
+  expect(getMonthTiming("2026-11", "2026-12-01")).toBe("ended");
+});
+
+test("stored timestamps are read as UTC in both formats", () => {
+  const expected = "2026-12-17T23:00:00.000Z";
+  expect(parseStoredTimestamp("2026-12-17 23:00:00").toISOString()).toBe(
+    expected,
+  );
+  expect(parseStoredTimestamp(expected).toISOString()).toBe(expected);
 });

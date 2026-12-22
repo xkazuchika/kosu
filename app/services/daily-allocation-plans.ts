@@ -28,6 +28,7 @@ import {
   runInUnlockedMonthTransaction,
 } from "~/services/period-lock";
 import { invalidateMonthlyEffortSubmission } from "~/services/monthly-effort-submission";
+import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
 export class DailyAllocationPlanError extends Error {}
 
@@ -161,6 +162,7 @@ export function copyDailyAllocationPlansToActuals(
     input.memberId,
     input.month,
   );
+  const { today } = getWorkspaceCalendarContext(db);
   const plansByDate = new Map<string, typeof plans>();
 
   for (const plan of plans) {
@@ -173,6 +175,7 @@ export function copyDailyAllocationPlansToActuals(
     copiedDates: 0,
     createdAllocations: 0,
     skippedExistingActualDates: 0,
+    skippedFutureDates: 0,
     skippedNoPlanDates: 0,
   };
 
@@ -182,6 +185,11 @@ export function copyDailyAllocationPlansToActuals(
 
       if (datePlans.length === 0) {
         summary.skippedNoPlanDates += 1;
+        continue;
+      }
+
+      if (planDate > today) {
+        summary.skippedFutureDates += 1;
         continue;
       }
 

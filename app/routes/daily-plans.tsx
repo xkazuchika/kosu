@@ -219,6 +219,7 @@ export default function DailyPlans() {
           copiedDates: number;
           createdAllocations: number;
           skippedExistingActualDates: number;
+          skippedFutureDates: number;
           skippedNoPlanDates: number;
         };
         error?: string;
@@ -255,8 +256,9 @@ export default function DailyPlans() {
           実績工数へ反映しました（反映日 {actionData.copySummary.copiedDates} 日
           / 作成実績工数 {actionData.copySummary.createdAllocations} 件 /
           実績工数ありスキップ{" "}
-          {actionData.copySummary.skippedExistingActualDates} 日 / 予定工数なし{" "}
-          {actionData.copySummary.skippedNoPlanDates} 日）。
+          {actionData.copySummary.skippedExistingActualDates} 日 /
+          これからの日のため対象外 {actionData.copySummary.skippedFutureDates}{" "}
+          日 / 予定工数なし {actionData.copySummary.skippedNoPlanDates} 日）。
         </StatusMessage>
       ) : null}
       <MonthlyCloseReadOnlyNotice
@@ -453,7 +455,7 @@ export default function DailyPlans() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-slate-600">
-            保存済みの日別予定工数から、案件別実績工数がまだない日の実績工数を作成します。画面上で編集中の内容は、先に「日別予定工数を保存」してください。
+            保存済みの日別予定工数から、今日までの日のうち、案件別実績工数がまだない日の実績工数を作成します。これからの日は反映しません。画面上で編集中の内容は、先に「日別予定工数を保存」してください。
           </p>
           <Form method="post">
             <input name="intent" type="hidden" value="copy" />

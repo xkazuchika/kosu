@@ -25,7 +25,14 @@ import {
   getMonthlyEffortSubmissionState,
   getMonthlyEffortSubmissionSummary,
 } from "~/services/monthly-effort-submission";
+import { getUnconfirmedPreviousMonth } from "~/services/previous-month-closing";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
+
+type TeamSubmissionStatus = {
+  required: number;
+  submitted: number;
+  drafts: { memberId: string; displayName: string; href: string }[];
+};
 
 export type DashboardData = {
   isAdmin: boolean;
@@ -50,11 +57,13 @@ export type DashboardData = {
     status: "draft" | "submitted";
     submittedAt: string | null;
   };
-  teamSubmissionStatus: {
-    required: number;
-    submitted: number;
-    drafts: { memberId: string; displayName: string; href: string }[];
+  /** 前月の締め残し。本人の未提出か、管理者が確定していない場合だけ入る。 */
+  previousMonth: {
+    month: string;
+    isOwnSubmissionMissing: boolean;
+    team: (TeamSubmissionStatus & { isInReview: boolean }) | null;
   } | null;
+  teamSubmissionStatus: TeamSubmissionStatus | null;
   teamInputStatus: {
     total: number;
     withEntry: number;
@@ -159,6 +168,7 @@ export function getDashboardData(
       status: memberSubmission.status,
       submittedAt: memberSubmission.submittedAt,
     },
+    previousMonth: getPreviousMonth(db, member.id, isAdmin, currentMonth),
     teamSubmissionStatus: null,
     teamInputStatus: null,
     memberTodayStatuses: null,
@@ -173,6 +183,48 @@ export function getDashboardData(
   return {
     ...base,
     ...getTeamData(db, today, currentMonth, submissionSummary),
+  };
+}
+
+function getPreviousMonth(
+  db: KosuDatabase,
+  memberId: string,
+  isAdmin: boolean,
+  currentMonth: string,
+): DashboardData["previousMonth"] {
+  const previous = getUnconfirmedPreviousMonth(db, currentMonth);
+  if (!previous) return null;
+
+  const isInReview = previous.effortStatus === "in_review";
+  const isOwnSubmissionMissing =
+    !isInReview &&
+    previous.summary.members.some(
+      (entry) => entry.member.id === memberId && entry.status === "draft",
+    );
+  if (!isAdmin && !isOwnSubmissionMissing) return null;
+
+  return {
+    month: previous.month,
+    isOwnSubmissionMissing,
+    team: isAdmin
+      ? { ...toTeamSubmissionStatus(previous.summary), isInReview }
+      : null,
+  };
+}
+
+function toTeamSubmissionStatus(
+  summary: ReturnType<typeof getMonthlyEffortSubmissionSummary>,
+): TeamSubmissionStatus {
+  return {
+    required: summary.requiredCount,
+    submitted: summary.submittedCount,
+    drafts: summary.members
+      .filter((entry) => entry.status === "draft")
+      .map((entry) => ({
+        memberId: entry.member.id,
+        displayName: entry.member.displayName,
+        href: `/work-logs/month?month=${summary.month}&memberId=${entry.member.id}`,
+      })),
   };
 }
 
@@ -237,17 +289,7 @@ function getTeamData(
     .filter((m) => m.overplannedHours > 0);
 
   return {
-    teamSubmissionStatus: {
-      required: submissionSummary.requiredCount,
-      submitted: submissionSummary.submittedCount,
-      drafts: submissionSummary.members
-        .filter((entry) => entry.status === "draft")
-        .map((entry) => ({
-          memberId: entry.member.id,
-          displayName: entry.member.displayName,
-          href: `/work-logs/month?month=${currentMonth}&memberId=${entry.member.id}`,
-        })),
-    },
+    teamSubmissionStatus: toTeamSubmissionStatus(submissionSummary),
     teamInputStatus: {
       total: activeMembers.length,
       withEntry: memberTodayStatuses.filter((s) => s.hasEntry).length,

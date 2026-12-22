@@ -16,7 +16,8 @@ export type MonthlyCostBlockingIssueCode =
   | "MISSING_BILLABLE_CONTRACT_REVENUE"
   | "MISSING_BILLABLE_LABOR_BUDGET";
 
-export type MonthlyCostWarningCode = "DAILY_MONTHLY_PLAN_MISMATCH";
+export type MonthlyCostWarningCode =
+  "DAILY_MONTHLY_PLAN_MISMATCH" | "MISSING_WEEKDAY_ENTRY";
 
 export type MonthlyCostIssue = {
   code: MonthlyCostBlockingIssueCode | MonthlyCostWarningCode;
