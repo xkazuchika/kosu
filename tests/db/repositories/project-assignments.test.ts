@@ -10,7 +10,6 @@ import {
   createProjectAssignment,
   findActiveAssignment,
   listActiveAssignmentsByMember,
-  listSelfAssignedProjectIds,
   removeProjectAssignment,
 } from "../../../app/db/repositories/project-assignments";
 import { createTestDatabase } from "../../db/helpers";
@@ -69,9 +68,9 @@ describe("project assignments repository", () => {
       assignmentSource: "self_assigned",
     });
 
-    expect(listSelfAssignedProjectIds(db)).toEqual([
-      { memberId: member.id, projectId: project.id },
-    ]);
+    expect(
+      findActiveAssignment(db, member.id, project.id)?.assignmentSource,
+    ).toBe("self_assigned");
   });
 
   test("remove assignment preserves historical record", () => {

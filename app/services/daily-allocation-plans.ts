@@ -248,22 +248,6 @@ export function copyDailyAllocationPlansToActuals(
   return summary;
 }
 
-export function getDailyPlanTotalsByDate(
-  db: KosuDatabase,
-  memberId: string,
-  month: string,
-) {
-  return new Map(
-    listMonthDates(month).map((planDate) => [
-      planDate,
-      listDailyAllocationPlansByMemberAndDate(db, memberId, planDate).reduce(
-        (sum, plan) => sum + plan.plannedHours,
-        0,
-      ),
-    ]),
-  );
-}
-
 function validateMonth(month: string) {
   if (!isValidMonth(month)) {
     throw new DailyAllocationPlanError("対象月が不正です。");

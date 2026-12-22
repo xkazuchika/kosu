@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 
 import { createId } from "~/lib/id";
 
@@ -164,21 +164,4 @@ export function deleteMonthlyCostCloseProjectSnapshots(
     .delete(monthlyCostCloseProjectSnapshots)
     .where(eq(monthlyCostCloseProjectSnapshots.closeId, closeId))
     .run();
-}
-
-export function findMonthlyCostCloseProjectSnapshot(
-  db: KosuDatabase,
-  closeId: string,
-  projectId: string,
-) {
-  return db
-    .select()
-    .from(monthlyCostCloseProjectSnapshots)
-    .where(
-      and(
-        eq(monthlyCostCloseProjectSnapshots.closeId, closeId),
-        eq(monthlyCostCloseProjectSnapshots.projectId, projectId),
-      ),
-    )
-    .get();
 }

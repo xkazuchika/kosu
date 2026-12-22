@@ -59,10 +59,6 @@ export function normalizeTimeZone(value: string) {
   }
 }
 
-export function isValidTimeZone(value: string) {
-  return normalizeTimeZone(value) !== null;
-}
-
 export function getCalendarDate(referenceTime: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,

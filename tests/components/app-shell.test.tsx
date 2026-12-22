@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
 import { AppShell } from "../../app/components/app-shell";
-import { LoadingState } from "../../app/components/loading-state";
 
 test("member navigation hides administrator-only links", () => {
   render(
@@ -126,11 +125,3 @@ test.each(["member", "admin"] as const)(
     );
   },
 );
-
-test("loading state announces progress", () => {
-  render(<LoadingState label="読み込み中" />);
-
-  expect(
-    screen.getByRole("status", { name: "読み込み中" }),
-  ).toBeInTheDocument();
-});

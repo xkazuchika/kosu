@@ -1,13 +1,8 @@
 import type { KosuDatabase } from "~/db/client";
 import {
   getMonthFromDate,
-  getMonthlyPeriodState,
   requireOpenMonth,
 } from "~/services/monthly-cost-close";
-
-export function isMonthLocked(db: KosuDatabase, month: string) {
-  return getMonthlyPeriodState(db, month).isProtected;
-}
 
 export function requireUnlockedMonth(db: KosuDatabase, month: string) {
   return requireOpenMonth(db, month);

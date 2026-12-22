@@ -5,8 +5,6 @@ import { createId } from "~/lib/id";
 import type { KosuDatabase } from "../client";
 import { monthlyEffortSubmissions } from "../schema";
 
-export type MonthlyEffortSubmissionStatus = "draft" | "submitted";
-
 export function listRequiredMonthlyEffortMemberIds(
   db: KosuDatabase,
   month: string,

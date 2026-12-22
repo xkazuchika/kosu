@@ -140,14 +140,6 @@ export function listActiveProjects(db: KosuDatabase) {
     .all();
 }
 
-export function findActiveProjectByCode(db: KosuDatabase, code: string) {
-  return db
-    .select()
-    .from(projects)
-    .where(and(eq(projects.code, code), eq(projects.isArchived, false)))
-    .get();
-}
-
 export function withoutProjectFinancials<
   T extends {
     contractRevenueAmount?: unknown;

@@ -87,10 +87,6 @@ export function activateMember(db: KosuDatabase, id: string) {
     .get();
 }
 
-export function isAdministrator(member: { role: MemberRole }) {
-  return member.role === "admin";
-}
-
 export function findActiveMemberByEmail(db: KosuDatabase, email: string) {
   return db
     .select()

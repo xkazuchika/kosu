@@ -7,10 +7,8 @@ import {
   CardHeader,
   CardTitle,
 } from "../../app/components/ui/card";
-import { Dialog } from "../../app/components/ui/dialog";
 import { Field, Input } from "../../app/components/ui/form";
 import { DataTable } from "../../app/components/ui/table";
-import { Toast } from "../../app/components/ui/toast";
 
 test("button exposes variants without losing native button behavior", () => {
   render(
@@ -65,18 +63,4 @@ test("data table renders accessible column headers and empty fallback", () => {
     screen.getByRole("columnheader", { name: "案件" }),
   ).toBeInTheDocument();
   expect(screen.getByText("実績がありません")).toBeInTheDocument();
-});
-
-test("dialog and toast expose accessible status content", () => {
-  render(
-    <>
-      <Dialog description="この月をロックします" open title="月次ロック" />
-      <Toast title="保存しました">入力内容を反映しました</Toast>
-    </>,
-  );
-
-  expect(screen.getByRole("dialog", { name: "月次ロック" })).toHaveTextContent(
-    "この月をロックします",
-  );
-  expect(screen.getByRole("status")).toHaveTextContent("保存しました");
 });

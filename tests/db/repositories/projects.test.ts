@@ -7,7 +7,6 @@ import type { DatabaseConnection } from "../../../app/db/client";
 import {
   archiveProject,
   createProject,
-  findActiveProjectByCode,
   findProjectByCode,
   listActiveProjects,
   listProjects,
@@ -67,7 +66,6 @@ describe("projects repository", () => {
     archiveProject(db, project.id, "2026-07-01T00:00:00Z");
 
     expect(listActiveProjects(db)).toHaveLength(0);
-    expect(findActiveProjectByCode(db, "PRJ-001")).toBeUndefined();
   });
 
   test("update project", () => {

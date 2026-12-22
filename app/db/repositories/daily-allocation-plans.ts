@@ -1,4 +1,4 @@
-import { and, asc, eq, like, sql } from "drizzle-orm";
+import { and, asc, eq, like } from "drizzle-orm";
 
 import { createId } from "~/lib/id";
 
@@ -11,10 +11,6 @@ export type DailyAllocationPlanInsert = {
   planDate: string;
   plannedHours: number;
 };
-
-export type DailyAllocationPlanUpdate = Partial<
-  Pick<DailyAllocationPlanInsert, "plannedHours">
->;
 
 export function listDailyAllocationPlansByMemberAndMonth(
   db: KosuDatabase,
@@ -123,14 +119,6 @@ export function upsertDailyAllocationPlan(
     .get();
 }
 
-export function deleteDailyAllocationPlan(db: KosuDatabase, id: string) {
-  return db
-    .delete(dailyAllocationPlans)
-    .where(eq(dailyAllocationPlans.id, id))
-    .returning()
-    .get();
-}
-
 export function deleteDailyAllocationPlanByMemberDateProject(
   db: KosuDatabase,
   memberId: string,
@@ -148,48 +136,4 @@ export function deleteDailyAllocationPlanByMemberDateProject(
     )
     .returning()
     .get();
-}
-
-export function aggregateDailyAllocationPlanTotalsByDate(
-  db: KosuDatabase,
-  memberId: string,
-  month: string,
-) {
-  return db
-    .select({
-      planDate: dailyAllocationPlans.planDate,
-      totalPlannedHours: sql<number>`sum(${dailyAllocationPlans.plannedHours})`,
-    })
-    .from(dailyAllocationPlans)
-    .where(
-      and(
-        eq(dailyAllocationPlans.memberId, memberId),
-        like(dailyAllocationPlans.planDate, `${month}%`),
-      ),
-    )
-    .groupBy(dailyAllocationPlans.planDate)
-    .orderBy(asc(dailyAllocationPlans.planDate))
-    .all();
-}
-
-export function aggregateDailyAllocationPlanTotalsByProject(
-  db: KosuDatabase,
-  memberId: string,
-  month: string,
-) {
-  return db
-    .select({
-      projectId: dailyAllocationPlans.projectId,
-      totalPlannedHours: sql<number>`sum(${dailyAllocationPlans.plannedHours})`,
-    })
-    .from(dailyAllocationPlans)
-    .where(
-      and(
-        eq(dailyAllocationPlans.memberId, memberId),
-        like(dailyAllocationPlans.planDate, `${month}%`),
-      ),
-    )
-    .groupBy(dailyAllocationPlans.projectId)
-    .orderBy(asc(dailyAllocationPlans.projectId))
-    .all();
 }

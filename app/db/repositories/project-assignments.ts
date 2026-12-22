@@ -122,19 +122,3 @@ export function listActiveAssignmentsByMember(
     .orderBy(asc(projectAssignments.assignedAt))
     .all();
 }
-
-export function listSelfAssignedProjectIds(db: KosuDatabase) {
-  return db
-    .select({
-      memberId: projectAssignments.memberId,
-      projectId: projectAssignments.projectId,
-    })
-    .from(projectAssignments)
-    .where(
-      and(
-        eq(projectAssignments.assignmentSource, "self_assigned"),
-        isNull(projectAssignments.removedAt),
-      ),
-    )
-    .all();
-}

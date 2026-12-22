@@ -4,9 +4,6 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import type { DatabaseConnection, KosuDatabase } from "../../../app/db/client";
 import {
-  aggregateDailyAllocationPlanTotalsByDate,
-  aggregateDailyAllocationPlanTotalsByProject,
-  deleteDailyAllocationPlan,
   deleteDailyAllocationPlanByMemberDateProject,
   findDailyAllocationPlan,
   listDailyAllocationPlansByMemberAndDate,
@@ -87,7 +84,7 @@ describe("daily allocation plans repository", () => {
     ).toHaveLength(1);
   });
 
-  test("deletes by id and composite key", () => {
+  test("deletes only the matching member, date, and project", () => {
     const member = createMember(db, {
       displayName: "Taro",
       email: "taro@example.com",
@@ -104,7 +101,7 @@ describe("daily allocation plans repository", () => {
       projectType: "internal",
     });
 
-    const planA = upsertDailyAllocationPlan(db, {
+    upsertDailyAllocationPlan(db, {
       memberId: member.id,
       projectId: projectA.id,
       planDate: "2026-07-01",
@@ -117,7 +114,12 @@ describe("daily allocation plans repository", () => {
       plannedHours: 2,
     });
 
-    deleteDailyAllocationPlan(db, planA.id);
+    deleteDailyAllocationPlanByMemberDateProject(
+      db,
+      member.id,
+      "2026-07-01",
+      projectA.id,
+    );
     expect(
       findDailyAllocationPlan(db, member.id, "2026-07-01", projectA.id),
     ).toBeUndefined();
@@ -133,7 +135,7 @@ describe("daily allocation plans repository", () => {
     ).toHaveLength(0);
   });
 
-  test("lists by month and aggregates by date and project", () => {
+  test("lists only the requested month", () => {
     const member = createMember(db, {
       displayName: "Taro",
       email: "taro@example.com",
@@ -178,18 +180,5 @@ describe("daily allocation plans repository", () => {
     expect(
       listDailyAllocationPlansByMemberAndMonth(db, member.id, "2026-07"),
     ).toHaveLength(3);
-    expect(
-      aggregateDailyAllocationPlanTotalsByDate(db, member.id, "2026-07"),
-    ).toEqual([
-      { planDate: "2026-07-01", totalPlannedHours: 6 },
-      { planDate: "2026-07-02", totalPlannedHours: 3 },
-    ]);
-    const expectedProjectTotals = [
-      { projectId: projectA.id, totalPlannedHours: 7 },
-      { projectId: projectB.id, totalPlannedHours: 2 },
-    ].sort((left, right) => left.projectId.localeCompare(right.projectId));
-    expect(
-      aggregateDailyAllocationPlanTotalsByProject(db, member.id, "2026-07"),
-    ).toEqual(expectedProjectTotals);
   });
 });

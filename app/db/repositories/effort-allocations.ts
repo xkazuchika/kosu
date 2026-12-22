@@ -42,20 +42,6 @@ export function listAllocationsByWorkLog(
     .all();
 }
 
-export function listAllocationsByMember(db: KosuDatabase, memberId: string) {
-  return db
-    .select()
-    .from(effortAllocations)
-    .where(
-      and(
-        eq(effortAllocations.memberId, memberId),
-        isNull(effortAllocations.deletedAt),
-      ),
-    )
-    .orderBy(asc(effortAllocations.createdAt))
-    .all();
-}
-
 export function listAllocationsByProject(db: KosuDatabase, projectId: string) {
   return db
     .select()

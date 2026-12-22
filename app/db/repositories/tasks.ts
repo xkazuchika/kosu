@@ -10,8 +10,6 @@ export type TaskInsert = {
   name: string;
 };
 
-export type TaskUpdate = Partial<TaskInsert>;
-
 export function listTasksByProject(db: KosuDatabase, projectId: string) {
   return db
     .select()
@@ -29,15 +27,6 @@ export function createTask(db: KosuDatabase, input: TaskInsert) {
   return db
     .insert(tasks)
     .values({ id: createId(), projectId: input.projectId, name: input.name })
-    .returning()
-    .get();
-}
-
-export function updateTask(db: KosuDatabase, id: string, input: TaskUpdate) {
-  return db
-    .update(tasks)
-    .set({ projectId: input.projectId, name: input.name })
-    .where(eq(tasks.id, id))
     .returning()
     .get();
 }

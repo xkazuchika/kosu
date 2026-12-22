@@ -31,13 +31,3 @@ export function createDatabaseConnection(databaseUrl?: string) {
 export function runMigrations(connection: DatabaseConnection) {
   migrate(connection.db, { migrationsFolder });
 }
-
-export function runMigrationsAndClose(databaseUrl?: string) {
-  const connection = createDatabaseConnection(databaseUrl);
-
-  try {
-    runMigrations(connection);
-  } finally {
-    connection.sqlite.close();
-  }
-}

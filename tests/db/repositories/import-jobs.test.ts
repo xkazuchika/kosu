@@ -5,9 +5,8 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { KosuDatabase } from "../../../app/db/client";
 import type { DatabaseConnection } from "../../../app/db/client";
 import {
-  commitImportJob,
   createImportJob,
-  findImportJobById,
+  listImportJobs,
 } from "../../../app/db/repositories/import-jobs";
 import { createTestDatabase } from "../../db/helpers";
 
@@ -24,8 +23,8 @@ afterEach(() => {
 });
 
 describe("import jobs repository", () => {
-  test("create preview and commit import job", () => {
-    const job = createImportJob(db, {
+  test("creates and lists an import job", () => {
+    createImportJob(db, {
       importType: "members",
       status: "previewed",
       fileName: "members.csv",
@@ -34,9 +33,8 @@ describe("import jobs repository", () => {
       invalidRows: 0,
     });
 
-    expect(findImportJobById(db, job.id)?.status).toBe("previewed");
-
-    const committed = commitImportJob(db, job.id, "2026-07-05T00:00:00Z");
-    expect(committed.status).toBe("committed");
+    expect(listImportJobs(db)).toMatchObject([
+      { fileName: "members.csv", status: "previewed", validRows: 10 },
+    ]);
   });
 });

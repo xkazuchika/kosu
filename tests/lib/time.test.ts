@@ -11,7 +11,6 @@ import {
   isValidDailyHours,
   isValidMonth,
   isValidQuarterHour,
-  isValidTimeZone,
   isWeekendDate,
   listMonthDates,
   listWeekDates,
@@ -61,8 +60,8 @@ test("listMonthDates returns UTC-safe month dates", () => {
 test("month and timezone validation rejects invalid calendar configuration", () => {
   expect(isValidMonth("2026-07")).toBe(true);
   expect(isValidMonth("2026-13")).toBe(false);
-  expect(isValidTimeZone("Asia/Tokyo")).toBe(true);
-  expect(isValidTimeZone("Not/A_Timezone")).toBe(false);
+  expect(normalizeTimeZone("Asia/Tokyo")).toBe("Asia/Tokyo");
+  expect(normalizeTimeZone("Not/A_Timezone")).toBeNull();
   expect(normalizeTimeZone(" UTC ")).toBe("UTC");
 });
 
