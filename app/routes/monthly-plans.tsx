@@ -13,8 +13,8 @@ import { findCapacityByMemberAndMonth } from "~/db/repositories/member-monthly-c
 import { listMonthlyPlansByMemberAndMonth } from "~/db/repositories/monthly-plans";
 import { withoutMemberFinancials } from "~/db/repositories/members";
 import { findProjectById } from "~/db/repositories/projects";
-import { isValidMonth } from "~/lib/time";
-import { getSessionMember } from "~/services/auth";
+import { resolveMonth } from "~/lib/time";
+import { requireAuth } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 import { listEffortReportRows } from "~/db/repositories/effort-allocations";
@@ -23,19 +23,14 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const url = new URL(request.url);
     const workspaceCalendar = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const currentMonth =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : workspaceCalendar.currentMonth;
+    const currentMonth = resolveMonth(
+      url.searchParams.get("month"),
+      workspaceCalendar.currentMonth,
+    );
     const capacity = findCapacityByMemberAndMonth(db, member.id, currentMonth);
     const actualByProject = new Map<string, number>();
     for (const row of listEffortReportRows(db, {

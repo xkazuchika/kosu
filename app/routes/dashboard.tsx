@@ -35,7 +35,8 @@ import {
   findProjectById,
   listActiveProjects,
 } from "~/db/repositories/projects";
-import { getSessionMember } from "~/services/auth";
+import { formatSignedHours } from "~/lib/time";
+import { requireAuth } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import {
   getMonthlyEffortSubmissionState,
@@ -113,11 +114,7 @@ export const loader = async ({
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const { today, currentMonth } = getWorkspaceCalendarContext(db);
     const isAdmin = member.role === "admin";
@@ -405,7 +402,7 @@ export default function Dashboard() {
               <Metric
                 label="差分"
                 tone={todayVariance === 0 ? "neutral" : "warning"}
-                value={`${todayVariance >= 0 ? "+" : ""}${todayVariance}h`}
+                value={formatSignedHours(todayVariance)}
               />
             </div>
             <Link
@@ -458,8 +455,8 @@ export default function Dashboard() {
             </p>
             {data.monthlySummary.unallocatedHours !== 0 ? (
               <p className="mt-1 text-sm text-amber-700">
-                予定差分 {data.monthlySummary.unallocatedHours >= 0 ? "+" : ""}
-                {data.monthlySummary.unallocatedHours}h
+                予定差分{" "}
+                {formatSignedHours(data.monthlySummary.unallocatedHours)}
               </p>
             ) : null}
           </SummaryCard>

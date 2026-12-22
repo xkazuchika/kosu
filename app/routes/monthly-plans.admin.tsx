@@ -41,7 +41,11 @@ import {
   listActiveProjects,
 } from "~/db/repositories/projects";
 import { logRouteError } from "~/lib/log";
-import { isNonNegativeQuarterHour, isValidMonth } from "~/lib/time";
+import {
+  isNonNegativeQuarterHour,
+  isValidMonth,
+  resolveMonth,
+} from "~/lib/time";
 import { requireAdministrator } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { requireUnlockedMonth } from "~/services/period-lock";
@@ -55,11 +59,7 @@ export const loader = async ({ request }: { request: Request }) => {
     requireAdministrator(db, request);
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const members = listMembers(db);
     const projects = listActiveProjects(db);
     const planRows = listMonthlyPlansByMonth(db, month).map((plan) => {

@@ -10,7 +10,7 @@ import {
   listProjects,
   withoutProjectFinancials,
 } from "~/db/repositories/projects";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth } from "~/services/auth";
 
 import type { Route } from "./+types/projects";
 
@@ -18,11 +18,7 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     if (member.role === "admin") {
       return { projects: listProjects(db), isAdmin: true };

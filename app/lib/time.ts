@@ -29,8 +29,21 @@ export function formatHours(value: number) {
   return `${value}h`;
 }
 
+/** 差分など、増減のある時間。増えたときだけ符号を付ける（+2h / 0h / -2h）。 */
+export function formatSignedHours(value: number) {
+  return `${value > 0 ? "+" : ""}${formatHours(value)}`;
+}
+
 export function isValidMonth(value: string) {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+/** 指定がないか不正な月なら、代わりの月（通常はワークスペースの当月）を使う。 */
+export function resolveMonth(
+  requested: string | null | undefined,
+  fallback: string,
+) {
+  return requested && isValidMonth(requested) ? requested : fallback;
 }
 
 export function isValidCalendarDate(value: string) {

@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import {
-  findMemberById,
   listMembers,
   withoutMemberFinancials,
 } from "~/db/repositories/members";
@@ -26,7 +25,7 @@ import {
   getWeekdayLabel,
   isValidCalendarDate,
 } from "~/lib/time";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { DailyEffortEntryError } from "~/services/daily-effort-entry";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import {
@@ -39,8 +38,7 @@ import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 export const loader = async ({ request }: Route.LoaderArgs) => {
   const { db, sqlite } = createDatabaseConnection();
   try {
-    const currentMember = getSessionMember(db, request);
-    if (!currentMember) throw new Response("Unauthorized", { status: 401 });
+    const currentMember = requireAuth(db, request);
     const url = new URL(request.url);
     const { today } = getWorkspaceCalendarContext(db);
     const requestedDate = url.searchParams.get("date") ?? today;
@@ -49,10 +47,12 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       : today;
     const requestedMemberId = url.searchParams.get("memberId");
     const isAdmin = currentMember.role === "admin";
-    const targetMemberId =
-      isAdmin && requestedMemberId ? requestedMemberId : currentMember.id;
-    const targetMember = findMemberById(db, targetMemberId);
-    if (!targetMember) throw new Response("Not found", { status: 404 });
+    const targetMember = resolveTargetMember(
+      db,
+      currentMember,
+      requestedMemberId,
+    );
+    const targetMemberId = targetMember.id;
 
     const draft = getWeeklyEffortDraft(db, targetMemberId, selectedDate);
     const assigned = listActiveAssignmentsByMember(db, targetMemberId)
@@ -105,14 +105,14 @@ export const action = async ({ request }: Route.ActionArgs) => {
   const { db, sqlite } = createDatabaseConnection();
   let submittedDraft: WeeklyEffortDraft | undefined;
   try {
-    const currentMember = getSessionMember(db, request);
-    if (!currentMember) throw new Response("Unauthorized", { status: 401 });
+    const currentMember = requireAuth(db, request);
     const url = new URL(request.url);
     const requestedMemberId = url.searchParams.get("memberId");
-    const targetMemberId =
-      currentMember.role === "admin" && requestedMemberId
-        ? requestedMemberId
-        : currentMember.id;
+    const targetMemberId = resolveTargetMember(
+      db,
+      currentMember,
+      requestedMemberId,
+    ).id;
     const formData = await request.formData();
     submittedDraft = JSON.parse(
       String(formData.get("weeklyDraft") ?? ""),

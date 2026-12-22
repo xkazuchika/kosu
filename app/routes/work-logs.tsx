@@ -8,12 +8,11 @@ import { createDatabaseConnection } from "~/db/client";
 import { listDailyWorkLogsByMemberAndMonth } from "~/db/repositories/daily-work-logs";
 import { listAllocationsByWorkLog } from "~/db/repositories/effort-allocations";
 import {
-  findMemberById,
   listMembers,
   withoutMemberFinancials,
 } from "~/db/repositories/members";
-import { isValidMonth } from "~/lib/time";
-import { getSessionMember } from "~/services/auth";
+import { formatSignedHours, resolveMonth } from "~/lib/time";
+import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
@@ -21,30 +20,15 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const url = new URL(request.url);
     const requestedMemberId = url.searchParams.get("memberId");
-    const targetMemberId =
-      member.role === "admin" && requestedMemberId
-        ? requestedMemberId
-        : member.id;
-    const targetMember = findMemberById(db, targetMemberId);
-
-    if (!targetMember) {
-      throw new Response("Not found", { status: 404 });
-    }
+    const targetMember = resolveTargetMember(db, member, requestedMemberId);
+    const targetMemberId = targetMember.id;
 
     const { today, currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const status =
       url.searchParams.get("status") === "unbalanced" ? "unbalanced" : "all";
     const date = url.searchParams.get("date");
@@ -225,7 +209,7 @@ export default function WorkLogs() {
           </Link>,
           `${log.totalWorkingHours}h`,
           `${log.allocatedTotal}h`,
-          `${log.variance >= 0 ? "+" : ""}${log.variance}h`,
+          formatSignedHours(log.variance),
           log.variance === 0 ? (
             <Badge tone="success">完了</Badge>
           ) : (

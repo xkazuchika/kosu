@@ -2,6 +2,7 @@ import { test, expect } from "vitest";
 
 import {
   addCalendarDays,
+  formatSignedHours,
   getCalendarDate,
   getCalendarMonth,
   getWeekdayLabel,
@@ -15,6 +16,7 @@ import {
   listMonthDates,
   listWeekDates,
   normalizeTimeZone,
+  resolveMonth,
 } from "../../app/lib/time";
 
 test("isValidQuarterHour accepts 0.25 increments", () => {
@@ -63,6 +65,19 @@ test("month and timezone validation rejects invalid calendar configuration", () 
   expect(normalizeTimeZone("Asia/Tokyo")).toBe("Asia/Tokyo");
   expect(normalizeTimeZone("Not/A_Timezone")).toBeNull();
   expect(normalizeTimeZone(" UTC ")).toBe("UTC");
+});
+
+test("a missing or invalid month falls back to the given month", () => {
+  expect(resolveMonth("2026-07", "2026-12")).toBe("2026-07");
+  expect(resolveMonth("2026-13", "2026-12")).toBe("2026-12");
+  expect(resolveMonth("", "2026-12")).toBe("2026-12");
+  expect(resolveMonth(null, "2026-12")).toBe("2026-12");
+});
+
+test("signed hours mark only increases with a plus sign", () => {
+  expect(formatSignedHours(1.5)).toBe("+1.5h");
+  expect(formatSignedHours(0)).toBe("0h");
+  expect(formatSignedHours(-2)).toBe("-2h");
 });
 
 test("workspace calendar follows timezone day and month boundaries", () => {

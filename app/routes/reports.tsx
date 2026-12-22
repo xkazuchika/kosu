@@ -18,7 +18,7 @@ import {
   parseEffortReportFilters,
 } from "~/lib/effort-report-filters";
 import { memberRoleLabels, projectTypeLabels } from "~/lib/master-labels";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
@@ -26,11 +26,7 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
@@ -83,11 +79,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);

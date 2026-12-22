@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 
 import { createDatabaseConnection, runMigrations } from "../../app/db/client";
 import type { KosuDatabase } from "../../app/db/client";
+import { createMember } from "../../app/db/repositories/members";
 import { members, sessions } from "../../app/db/schema";
 import {
   authenticateMember,
@@ -13,6 +14,7 @@ import {
   isSetupComplete,
   requireAdministrator,
   requireAuth,
+  resolveTargetMember,
   setupWorkspace,
 } from "../../app/services/auth";
 import { setSessionCookie } from "../../app/services/session";
@@ -232,6 +234,26 @@ describe("auth service", () => {
   test("requireAuth throws for unauthenticated request", () => {
     const request = new Request("http://localhost/");
     expect(() => requireAuth(db, request)).toThrow(Response);
+  });
+
+  test("only administrators can target another member", () => {
+    const create = (name: string, role: "admin" | "member") =>
+      createMember(db, {
+        displayName: name,
+        email: `${name}@example.com`,
+        passwordHash: "hash",
+        role,
+      });
+    const admin = create("admin", "admin");
+    const member = create("member", "member");
+
+    expect(resolveTargetMember(db, admin, member.id).id).toBe(member.id);
+    expect(resolveTargetMember(db, admin, null).id).toBe(admin.id);
+    expect(resolveTargetMember(db, member, admin.id).id).toBe(member.id);
+    expect(resolveTargetMember(db, member, "missing").id).toBe(member.id);
+    expect(() => resolveTargetMember(db, admin, "missing")).toThrow(
+      expect.objectContaining({ status: 404 }),
+    );
   });
 
   test("requireAdministrator throws for non-admin member", async () => {

@@ -18,7 +18,7 @@ import {
 } from "~/db/repositories/monthly-cost-closes";
 import { listMembers } from "~/db/repositories/members";
 import { logInfo, logRouteError } from "~/lib/log";
-import { isValidMonth } from "~/lib/time";
+import { isValidMonth, resolveMonth } from "~/lib/time";
 import { requireAdministrator } from "~/services/auth";
 import { approveMonthlyCostClose } from "~/services/monthly-cost-approval";
 import { getMonthlyCostCompleteness } from "~/services/monthly-cost-completeness";
@@ -39,11 +39,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
     requireAdministrator(db, request);
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const state = getMonthlyCostCloseState(db, month);
     const completeness =
       state.status === "approved"

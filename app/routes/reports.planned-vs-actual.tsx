@@ -12,8 +12,8 @@ import { listPlannedVsActualByMonth } from "~/db/repositories/effort-allocations
 import { findCapacityByMemberAndMonth } from "~/db/repositories/member-monthly-capacities";
 import { findMemberById, listMembers } from "~/db/repositories/members";
 import { findProjectById } from "~/db/repositories/projects";
-import { isValidMonth } from "~/lib/time";
-import { getSessionMember } from "~/services/auth";
+import { formatSignedHours, resolveMonth } from "~/lib/time";
+import { requireAuth } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
@@ -21,19 +21,11 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
 
     const { allocations, plans } = listPlannedVsActualByMonth(db, month);
     const visibleMembers = listMembers(db).filter(
@@ -346,8 +338,7 @@ export default function PlannedVsActual() {
                       <td
                         className={`py-2 text-right ${row.variance > 0 ? "text-amber-700" : ""}`}
                       >
-                        {row.variance >= 0 ? "+" : ""}
-                        {row.variance}h
+                        {formatSignedHours(row.variance)}
                       </td>
                     </tr>
                   ))}

@@ -162,6 +162,28 @@ export function requireAdministrator(db: KosuDatabase, request: Request) {
   return member;
 }
 
+/**
+ * 画面で扱う対象メンバーを決める。ほかのメンバーを選べるのは管理者だけで、
+ * 一般メンバーの指定は無視して本人にする。
+ */
+export function resolveTargetMember(
+  db: KosuDatabase,
+  currentMember: NonNullable<ReturnType<typeof getSessionMember>>,
+  requestedMemberId: string | null,
+) {
+  if (currentMember.role !== "admin" || !requestedMemberId) {
+    return currentMember;
+  }
+
+  const member = findMemberById(db, requestedMemberId);
+
+  if (!member) {
+    throw new Response("Not found", { status: 404 });
+  }
+
+  return member;
+}
+
 function requestPath(request: Request) {
   try {
     return new URL(request.url).pathname;

@@ -7,15 +7,16 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
 import { createDatabaseConnection } from "~/db/client";
-import { findMemberById, listMembers } from "~/db/repositories/members";
+import { listMembers } from "~/db/repositories/members";
 import {
   formatHours,
+  formatSignedHours,
   getWeekdayLabel,
   isSaturdayDate,
   isSundayDate,
-  isValidMonth,
+  resolveMonth,
 } from "~/lib/time";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { getDailyPlanComparison } from "~/services/daily-plan-comparison";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
@@ -24,29 +25,18 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const currentMember = getSessionMember(db, request);
-
-    if (!currentMember) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const currentMember = requireAuth(db, request);
 
     const url = new URL(request.url);
     const { currentMonth, today } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const isAdmin = currentMember.role === "admin";
     const requestedMemberId = url.searchParams.get("memberId");
-    const targetMember = findMemberById(
+    const targetMember = resolveTargetMember(
       db,
-      isAdmin && requestedMemberId ? requestedMemberId : currentMember.id,
+      currentMember,
+      requestedMemberId,
     );
-
-    if (!targetMember) {
-      throw new Response("Not found", { status: 404 });
-    }
 
     const toOption = (member: {
       id: string;
@@ -85,10 +75,6 @@ export const meta: Route.MetaFunction = () => [
 ];
 
 type ComparisonRow = Awaited<ReturnType<typeof loader>>["rows"][number];
-
-function formatVariance(value: number) {
-  return `${value > 0 ? "+" : ""}${formatHours(value)}`;
-}
 
 function memberLabel(member: { displayName: string; isActive: boolean }) {
   return `${member.displayName}${member.isActive ? "" : "（無効）"}`;
@@ -192,7 +178,7 @@ export default function DailyPlannedVsActual() {
                 <Figure label="実績" value={formatHours(summary.actualHours)} />
                 <Figure
                   label="差分（実績 - 予定）"
-                  value={formatVariance(summary.variance)}
+                  value={formatSignedHours(summary.variance)}
                 />
                 <Figure
                   label="これからの予定"
@@ -307,7 +293,7 @@ function ComparisonTableRow({
       <td
         className={`py-2 pr-6 text-right ${showComparison && row.variance > 0 ? "text-amber-700" : ""}`}
       >
-        {showComparison ? formatVariance(row.variance) : "-"}
+        {showComparison ? formatSignedHours(row.variance) : "-"}
       </td>
       <td className="py-2 pr-4">
         <ul className="space-y-1">
@@ -326,7 +312,7 @@ function ComparisonTableRow({
                         project.variance === 0 ? "" : "font-bold text-slate-950"
                       }
                     >
-                      {formatVariance(project.variance)}
+                      {formatSignedHours(project.variance)}
                     </span>
                     ）
                   </>

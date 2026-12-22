@@ -12,7 +12,6 @@ import { createDatabaseConnection } from "~/db/client";
 import { listDailyAllocationPlansByMemberAndMonth } from "~/db/repositories/daily-allocation-plans";
 import {
   listMembers,
-  findMemberById,
   withoutMemberFinancials,
 } from "~/db/repositories/members";
 import { listMonthlyPlansByMemberAndMonth } from "~/db/repositories/monthly-plans";
@@ -23,19 +22,20 @@ import {
 } from "~/db/repositories/projects";
 import { logRouteError } from "~/lib/log";
 import {
+  formatSignedHours,
   getWeekdayLabel,
   isSaturdayDate,
   isSundayDate,
-  isValidMonth,
   isWeekendDate,
   listMonthDates,
+  resolveMonth,
 } from "~/lib/time";
 import {
   DailyAllocationPlanError,
   copyDailyAllocationPlansToActuals,
   saveDailyAllocationPlans,
 } from "~/services/daily-allocation-plans";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
@@ -43,28 +43,19 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const currentMember = getSessionMember(db, request);
-
-    if (!currentMember) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const currentMember = requireAuth(db, request);
 
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const isAdmin = currentMember.role === "admin";
     const requestedMemberId = url.searchParams.get("memberId");
-    const targetMemberId =
-      isAdmin && requestedMemberId ? requestedMemberId : currentMember.id;
-    const targetMember = findMemberById(db, targetMemberId);
-
-    if (!targetMember) {
-      throw new Response("Not found", { status: 404 });
-    }
+    const targetMember = resolveTargetMember(
+      db,
+      currentMember,
+      requestedMemberId,
+    );
+    const targetMemberId = targetMember.id;
 
     const assignedProjectRecords = listActiveAssignmentsByMember(
       db,
@@ -158,11 +149,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const currentMember = getSessionMember(db, request);
-
-    if (!currentMember) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const currentMember = requireAuth(db, request);
 
     const url = new URL(request.url);
     const formData = await request.formData();
@@ -170,18 +157,16 @@ export const action = async ({ request }: Route.ActionArgs) => {
     const requestedMonth = String(
       formData.get("month") ?? url.searchParams.get("month") ?? "",
     );
-    const month = isValidMonth(requestedMonth) ? requestedMonth : currentMonth;
-    const isAdmin = currentMember.role === "admin";
+    const month = resolveMonth(requestedMonth, currentMonth);
     const requestedMemberId = String(
       formData.get("memberId") ?? url.searchParams.get("memberId") ?? "",
     );
-    const targetMemberId =
-      isAdmin && requestedMemberId ? requestedMemberId : currentMember.id;
+    const targetMemberId = resolveTargetMember(
+      db,
+      currentMember,
+      requestedMemberId,
+    ).id;
     const intent = String(formData.get("intent") ?? "save");
-
-    if (targetMemberId !== currentMember.id && !isAdmin) {
-      throw new Response("Forbidden", { status: 403 });
-    }
 
     if (intent === "copy") {
       const copySummary = copyDailyAllocationPlansToActuals(db, {
@@ -361,7 +346,7 @@ export default function DailyPlans() {
         <SummaryCard label="月次予定工数合計" value={`${data.monthlyTotal}h`} />
         <SummaryCard
           label="差分（日別 - 月次）"
-          value={`${data.difference >= 0 ? "+" : ""}${data.difference}h`}
+          value={formatSignedHours(data.difference)}
           tone={data.difference === 0 ? "neutral" : "warning"}
         />
       </div>

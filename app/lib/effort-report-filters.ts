@@ -1,16 +1,12 @@
-import { isValidMonth } from "./time";
+import { resolveMonth } from "./time";
 
 export function parseEffortReportFilters(
   url: URL,
   member: { id: string; role: string },
   currentMonth: string,
 ) {
-  const requestedMonth = url.searchParams.get("month");
   return {
-    month:
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth,
+    month: resolveMonth(url.searchParams.get("month"), currentMonth),
     memberId:
       member.role === "admin"
         ? url.searchParams.get("memberId") || undefined

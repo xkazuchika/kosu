@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { listProjects } from "~/db/repositories/projects";
-import { isValidMonth } from "~/lib/time";
+import { resolveMonth } from "~/lib/time";
 import { requireAdministrator } from "~/services/auth";
 import { getMonthlyCostCloseState } from "~/services/monthly-cost-close";
 import {
@@ -32,11 +32,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
     requireAdministrator(db, request);
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const requestedProjectId = url.searchParams.get("projectId") ?? "";
     const projects = listProjects(db);
     const projectId = projects.some(

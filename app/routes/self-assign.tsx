@@ -10,7 +10,7 @@ import {
   listActiveProjects,
   withoutProjectFinancials,
 } from "~/db/repositories/projects";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth } from "~/services/auth";
 import {
   createValidatedProjectAssignment,
   ProjectAssignmentError,
@@ -20,11 +20,7 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const assignments = listActiveAssignmentsByMember(db, member.id);
     const assignedProjectIds = new Set(assignments.map((a) => a.projectId));
@@ -47,11 +43,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const member = getSessionMember(db, request);
-
-    if (!member) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const member = requireAuth(db, request);
 
     const formData = await request.formData();
     const projectId = String(formData.get("projectId") ?? "");

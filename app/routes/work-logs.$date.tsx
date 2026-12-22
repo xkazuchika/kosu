@@ -41,7 +41,7 @@ import {
   findTaskById,
   listActiveTasksByProject,
 } from "~/db/repositories/tasks";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { logRouteError } from "~/lib/log";
 import {
   getWeekdayLabel,
@@ -76,21 +76,12 @@ export const loader = async ({
   try {
     const url = new URL(request.url);
     const memberIdParam = url.searchParams.get("memberId");
-    const currentMember = getSessionMember(db, request);
-
-    if (!currentMember) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const currentMember = requireAuth(db, request);
 
     const isAdmin = currentMember.role === "admin";
     const { today } = getWorkspaceCalendarContext(db);
-    const targetMemberId =
-      memberIdParam && isAdmin ? memberIdParam : currentMember.id;
-    const targetMember = findMemberById(db, targetMemberId);
-
-    if (!targetMember) {
-      throw new Response("Not found", { status: 404 });
-    }
+    const targetMember = resolveTargetMember(db, currentMember, memberIdParam);
+    const targetMemberId = targetMember.id;
 
     const workDate = params.date;
     if (!isValidCalendarDate(workDate)) {
@@ -208,19 +199,13 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
   try {
     const url = new URL(request.url);
     const memberIdParam = url.searchParams.get("memberId");
-    const currentMember = getSessionMember(db, request);
+    const currentMember = requireAuth(db, request);
 
-    if (!currentMember) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
-
-    const isAdmin = currentMember.role === "admin";
-    const targetMemberId =
-      memberIdParam && isAdmin ? memberIdParam : currentMember.id;
-
-    if (targetMemberId !== currentMember.id && !isAdmin) {
-      throw new Response("Forbidden", { status: 403 });
-    }
+    const targetMemberId = resolveTargetMember(
+      db,
+      currentMember,
+      memberIdParam,
+    ).id;
 
     const workDate = params.date;
     if (!isValidCalendarDate(workDate)) {

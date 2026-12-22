@@ -28,16 +28,17 @@ import {
   withoutMemberFinancials,
 } from "~/db/repositories/members";
 import {
+  formatSignedHours,
   getWeekdayLabel,
   isSaturdayDate,
   isSundayDate,
   isValidCalendarDate,
   isValidDailyHours,
-  isValidMonth,
   isWeekendDate,
   listMonthDates,
+  resolveMonth,
 } from "~/lib/time";
-import { getSessionMember } from "~/services/auth";
+import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import {
   getMonthlyEffortSubmissionState,
@@ -54,28 +55,19 @@ export const loader = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const currentMember = getSessionMember(db, request);
-
-    if (!currentMember) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const currentMember = requireAuth(db, request);
 
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const requestedMemberId = url.searchParams.get("memberId");
     const isAdmin = currentMember.role === "admin";
-    const targetMemberId =
-      isAdmin && requestedMemberId ? requestedMemberId : currentMember.id;
-    const targetMember = findMemberById(db, targetMemberId);
-
-    if (!targetMember) {
-      throw new Response("Not found", { status: 404 });
-    }
+    const targetMember = resolveTargetMember(
+      db,
+      currentMember,
+      requestedMemberId,
+    );
+    const targetMemberId = targetMember.id;
 
     const logs = listDailyWorkLogsByMemberAndMonth(db, targetMemberId, month);
     const logsByDate = new Map(logs.map((log) => [log.workDate, log]));
@@ -160,28 +152,19 @@ export const action = async ({ request }: { request: Request }) => {
   const { db, sqlite } = createDatabaseConnection();
 
   try {
-    const currentMember = getSessionMember(db, request);
-
-    if (!currentMember) {
-      throw new Response("Unauthorized", { status: 401 });
-    }
+    const currentMember = requireAuth(db, request);
 
     const url = new URL(request.url);
     const { currentMonth } = getWorkspaceCalendarContext(db);
-    const requestedMonth = url.searchParams.get("month");
-    const month =
-      requestedMonth && isValidMonth(requestedMonth)
-        ? requestedMonth
-        : currentMonth;
+    const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const requestedMemberId = url.searchParams.get("memberId");
     const isAdmin = currentMember.role === "admin";
-    const targetMemberId =
-      isAdmin && requestedMemberId ? requestedMemberId : currentMember.id;
-    const targetMember = findMemberById(db, targetMemberId);
-
-    if (!targetMember) {
-      throw new Response("Not found", { status: 404 });
-    }
+    const targetMember = resolveTargetMember(
+      db,
+      currentMember,
+      requestedMemberId,
+    );
+    const targetMemberId = targetMember.id;
 
     const formData = await request.formData();
     const intent = String(formData.get("intent") ?? "saveTotals");
@@ -564,8 +547,7 @@ export default function WorkLogMonth() {
                       <td
                         className={`py-2 pr-4 text-right ${row.variance === 0 ? "text-slate-700" : "text-amber-700"}`}
                       >
-                        {row.variance >= 0 ? "+" : ""}
-                        {row.variance}h
+                        {formatSignedHours(row.variance)}
                       </td>
                       <td className="py-2 pr-4">
                         <StatusBadge status={row.status} />
