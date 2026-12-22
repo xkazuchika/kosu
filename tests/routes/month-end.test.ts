@@ -8,9 +8,16 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { createDatabaseConnection } from "../../app/db/client";
-import { createDailyWorkLog } from "../../app/db/repositories/daily-work-logs";
+import {
+  createDailyWorkLog,
+  listDailyWorkLogsByMemberAndMonth,
+} from "../../app/db/repositories/daily-work-logs";
 import { createMember } from "../../app/db/repositories/members";
-import { members, workspaceSettings } from "../../app/db/schema";
+import {
+  members,
+  monthlyCostCloses,
+  workspaceSettings,
+} from "../../app/db/schema";
 import { loader as dashboardLoader } from "../../app/routes/dashboard";
 import {
   action as periodLocksAction,
@@ -20,7 +27,12 @@ import {
   action as workLogMonthAction,
   loader as workLogMonthLoader,
 } from "../../app/routes/work-logs.month";
-import { submitMonthlyEffort } from "../../app/services/monthly-effort-submission";
+import { getDashboardData } from "../../app/services/dashboard";
+import { startMonthlyEffortReview } from "../../app/services/monthly-effort-close";
+import {
+  returnMonthlyEffort,
+  submitMonthlyEffort,
+} from "../../app/services/monthly-effort-submission";
 import {
   buildContext,
   setupAndLogin,
@@ -231,6 +243,174 @@ describe("previous month reminder", () => {
     expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
       currentMonth: "2026-10",
       previousMonth: null,
+    });
+  });
+});
+
+describe("returned submissions", () => {
+  const monthUrl = "/work-logs/month?month=2026-11";
+
+  /** 本人（ログイン中のメンバー）の 2026-11 を、同僚の管理者が差し戻す。 */
+  async function setupReturned() {
+    const context = await setup("2027-01-04T03:00:00Z", "member");
+    submit(context.user.id, "2026-11");
+    withDb((db) => {
+      db.update(members)
+        .set({ role: "admin" })
+        .where(eq(members.id, context.colleague.id))
+        .run();
+      returnMonthlyEffort(db, {
+        memberId: context.user.id,
+        month: "2026-11",
+        actorMemberId: context.colleague.id,
+        reason: " 11/10 の案件を確認してください ",
+      });
+    });
+    return context;
+  }
+
+  test("administrator returns a submitted month without changing effort", async () => {
+    const { colleague, cookie, user } = await setup("2026-12-10T03:00:00Z");
+    withDb((db) =>
+      createDailyWorkLog(db, {
+        memberId: colleague.id,
+        workDate: "2026-11-10",
+        totalWorkingHours: 0,
+      }),
+    );
+    submit(colleague.id, "2026-11");
+    const url = `${monthUrl}&memberId=${colleague.id}`;
+
+    expect(
+      await post(workLogMonthAction, cookie, url, {
+        intent: "returnMonth",
+        reason: "  ",
+      }),
+    ).toMatchObject({ error: expect.stringContaining("理由") });
+    expect(await load(workLogMonthLoader, cookie, url)).toMatchObject({
+      submission: { status: "submitted", returnReason: null },
+    });
+
+    await post(workLogMonthAction, cookie, url, {
+      intent: "returnMonth",
+      reason: "11/10 を確認",
+    });
+    expect(await load(workLogMonthLoader, cookie, url)).toMatchObject({
+      submission: {
+        status: "draft",
+        submittedAt: null,
+        invalidatedByMemberId: user.id,
+        returnReason: "11/10 を確認",
+      },
+    });
+    expect(
+      withDb((db) =>
+        listDailyWorkLogsByMemberAndMonth(db, colleague.id, "2026-11"),
+      ),
+    ).toHaveLength(1);
+
+    // 下書きの月は差し戻せず、前の理由も変わらない。
+    expect(
+      await post(workLogMonthAction, cookie, url, {
+        intent: "returnMonth",
+        reason: "別の理由",
+      }),
+    ).toMatchObject({ error: expect.stringContaining("提出済みではない") });
+    expect(await load(workLogMonthLoader, cookie, url)).toMatchObject({
+      submission: { returnReason: "11/10 を確認" },
+    });
+  });
+
+  test("a month in review cannot be returned", async () => {
+    const { colleague, cookie, user } = await setup("2026-12-10T03:00:00Z");
+    submit(user.id, "2026-11");
+    submit(colleague.id, "2026-11");
+    withDb((db) =>
+      startMonthlyEffortReview(db, {
+        month: "2026-11",
+        actorMemberId: user.id,
+      }),
+    );
+
+    await expect(
+      post(workLogMonthAction, cookie, monthUrl, {
+        intent: "returnMonth",
+        reason: "確認",
+      }),
+    ).rejects.toMatchObject({ status: 423 });
+  });
+
+  test("a member cannot return a submission, even their own", async () => {
+    const { cookie, user } = await setup("2026-12-10T03:00:00Z", "member");
+    submit(user.id, "2026-11");
+
+    await expect(
+      post(workLogMonthAction, cookie, monthUrl, {
+        intent: "returnMonth",
+        reason: "確認",
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(await load(workLogMonthLoader, cookie, monthUrl)).toMatchObject({
+      submission: { status: "submitted" },
+    });
+  });
+
+  test("the reason stays while correcting and clears on a later effort change", async () => {
+    const { cookie } = await setupReturned();
+    const saveTotal = (hours: string) =>
+      post(workLogMonthAction, cookie, monthUrl, {
+        intent: "saveTotals",
+        date: "2026-11-10",
+        totalWorkingHours: hours,
+      });
+    const reason = "11/10 の案件を確認してください";
+
+    // 前月より古い月でも案内する。
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      returnedMonths: [{ month: "2026-11", reason }],
+      previousMonth: { month: "2026-12" },
+    });
+
+    await saveTotal("8");
+    await saveTotal("0");
+    expect(await load(workLogMonthLoader, cookie, monthUrl)).toMatchObject({
+      submission: { status: "draft", returnReason: reason },
+    });
+
+    await post(workLogMonthAction, cookie, monthUrl, { intent: "submitMonth" });
+    expect(await load(workLogMonthLoader, cookie, monthUrl)).toMatchObject({
+      submission: { status: "submitted", returnReason: reason },
+    });
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      returnedMonths: [],
+    });
+
+    await saveTotal("8");
+    expect(await load(workLogMonthLoader, cookie, monthUrl)).toMatchObject({
+      submission: { status: "draft", returnReason: null },
+    });
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      returnedMonths: [],
+    });
+  });
+
+  test("a returned previous month is announced once and only to its owner", async () => {
+    const { colleague, cookie, user } = await setupReturned();
+    vi.setSystemTime(new Date("2026-12-10T03:00:00Z"));
+
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      returnedMonths: [{ month: "2026-11" }],
+      previousMonth: null,
+    });
+    withDb((db) => {
+      expect(getDashboardData(db, colleague)).toMatchObject({
+        returnedMonths: [],
+      });
+      // 締めが始まった月は本人が直せないため、案内しない。
+      db.insert(monthlyCostCloses)
+        .values({ id: "close", month: "2026-11", effortStatus: "in_review" })
+        .run();
+      expect(getDashboardData(db, user).returnedMonths).toEqual([]);
     });
   });
 });

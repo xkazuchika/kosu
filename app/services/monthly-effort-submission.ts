@@ -7,6 +7,7 @@ import {
   invalidateSubmittedMonthlyEffort,
   listMonthlyEffortSubmissionsByMonth,
   listRequiredMonthlyEffortMemberIds,
+  listReturnedMonthlyEffortSubmissions,
   submitMonthlyEffortSubmission,
 } from "~/db/repositories/monthly-effort-submissions";
 import {
@@ -16,7 +17,11 @@ import {
   listMonthDates,
   parseStoredTimestamp,
 } from "~/lib/time";
-import { requireOpenMonth, validateMonth } from "~/services/monthly-cost-close";
+import {
+  getMonthlyPeriodState,
+  requireOpenMonth,
+  validateMonth,
+} from "~/services/monthly-cost-close";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
 const epsilon = 0.0001;
@@ -56,6 +61,7 @@ export function getMonthlyEffortSubmissionState(
     submittedAt: submission?.submittedAt ?? null,
     invalidatedByMemberId: submission?.invalidatedByMemberId ?? null,
     invalidatedAt: submission?.invalidatedAt ?? null,
+    returnReason: submission?.returnReason ?? null,
     isLegacyMigration: submission?.isLegacyMigration ?? false,
   };
 }
@@ -190,6 +196,55 @@ export function invalidateMonthlyEffortSubmission(
     actorMemberId: input.actorMemberId,
     invalidatedAt: input.occurredAt ?? new Date().toISOString(),
   });
+}
+
+/** 管理者が、提出済みの月を理由付きで下書きに戻す。保存済みの実績は変えない。 */
+export function returnMonthlyEffort(
+  db: KosuDatabase,
+  input: {
+    memberId: string;
+    month: string;
+    actorMemberId: string;
+    reason: string;
+  },
+) {
+  validateMonth(input.month);
+
+  return db.transaction((transaction) => {
+    const tx = transaction as unknown as KosuDatabase;
+    if (findMemberById(tx, input.actorMemberId)?.role !== "admin") {
+      throw new Response("Forbidden", { status: 403 });
+    }
+    requireOpenMonth(tx, input.month);
+
+    const reason = input.reason.trim();
+    if (!reason) {
+      throw new MonthlyEffortSubmissionError(
+        "差し戻しの理由を入力してください。",
+      );
+    }
+
+    const returned = invalidateSubmittedMonthlyEffort(tx, {
+      memberId: input.memberId,
+      month: input.month,
+      actorMemberId: input.actorMemberId,
+      invalidatedAt: new Date().toISOString(),
+      returnReason: reason,
+    });
+    if (!returned) {
+      throw new MonthlyEffortSubmissionError(
+        "提出済みではないため、差し戻せません。",
+      );
+    }
+    return returned;
+  });
+}
+
+/** 本人が直して再提出する必要のある月。レビュー中・確定済みの月は直せないため除く。 */
+export function listReturnedMonths(db: KosuDatabase, memberId: string) {
+  return listReturnedMonthlyEffortSubmissions(db, memberId)
+    .filter(({ month }) => !getMonthlyPeriodState(db, month).isProtected)
+    .map(({ month, returnReason }) => ({ month, reason: returnReason ?? "" }));
 }
 
 export function getMonthlyEffortSubmissionSummary(

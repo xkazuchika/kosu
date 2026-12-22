@@ -51,6 +51,7 @@ import {
   listRequiredMonthlyEffortMembers,
   listUnbalancedMonthlyWorkDates,
   MonthlyEffortSubmissionError,
+  returnMonthlyEffort,
   submitMonthlyEffort,
 } from "~/services/monthly-effort-submission";
 import { runInUnlockedMonthTransaction } from "~/services/period-lock";
@@ -182,13 +183,21 @@ export const action = async ({ request }: { request: Request }) => {
     const formData = await request.formData();
     const intent = String(formData.get("intent") ?? "saveTotals");
 
-    if (intent === "submitMonth") {
+    if (intent === "submitMonth" || intent === "returnMonth") {
+      const target = {
+        memberId: targetMemberId,
+        month,
+        actorMemberId: currentMember.id,
+      };
       try {
-        submitMonthlyEffort(db, {
-          memberId: targetMemberId,
-          month,
-          actorMemberId: currentMember.id,
-        });
+        if (intent === "submitMonth") {
+          submitMonthlyEffort(db, target);
+        } else {
+          returnMonthlyEffort(db, {
+            ...target,
+            reason: String(formData.get("reason") ?? ""),
+          });
+        }
       } catch (error) {
         if (error instanceof MonthlyEffortSubmissionError) {
           return {
@@ -436,9 +445,22 @@ export default function WorkLogMonth() {
               ) : null}
               {submission.invalidatedAt ? (
                 <p>
-                  最終差し戻し:{" "}
-                  {formatStoredTimestamp(submission.invalidatedAt, timeZone)} ·{" "}
-                  {submission.invalidatedByName ?? "不明"}
+                  {submission.returnReason
+                    ? "管理者の差し戻し"
+                    : "実績の変更で下書きに戻った日時"}
+                  : {formatStoredTimestamp(submission.invalidatedAt, timeZone)}{" "}
+                  · {submission.invalidatedByName ?? "不明"}
+                </p>
+              ) : null}
+              {submission.returnReason ? (
+                <p
+                  className={
+                    submission.status === "draft"
+                      ? "font-medium text-amber-800"
+                      : undefined
+                  }
+                >
+                  差し戻しの理由: {submission.returnReason}
                 </p>
               ) : null}
               {submission.unbalancedDates.length > 0 ? (
@@ -493,6 +515,23 @@ export default function WorkLogMonth() {
               </Button>
             </Form>
           </div>
+          {isAdmin && !isLocked && submission.status === "submitted" ? (
+            <Form
+              action={`/work-logs/month?month=${month}${memberQuery}`}
+              className="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-end"
+              method="post"
+            >
+              <input name="intent" type="hidden" value="returnMonth" />
+              <div className="min-w-0 flex-1">
+                <Field label="差し戻しの理由（本人に表示されます）">
+                  <Input name="reason" required />
+                </Field>
+              </div>
+              <Button type="submit" variant="outline">
+                差し戻す
+              </Button>
+            </Form>
+          ) : null}
         </CardContent>
       </Card>
 

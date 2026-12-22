@@ -25,6 +25,7 @@ import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import {
   getMonthlyEffortSubmissionState,
   getMonthlyEffortSubmissionSummary,
+  listReturnedMonths,
 } from "~/services/monthly-effort-submission";
 import { getUnconfirmedPreviousMonth } from "~/services/previous-month-closing";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
@@ -65,6 +66,8 @@ export type DashboardData = {
     status: "draft" | "submitted";
     submittedAt: string | null;
   };
+  /** 管理者から差し戻され、まだ再提出していない本人の月。 */
+  returnedMonths: { month: string; reason: string }[];
   /** 前月の締め残し。本人の未提出か、管理者が確定していない場合だけ入る。 */
   previousMonth: {
     month: string;
@@ -141,6 +144,7 @@ export function getDashboardData(
     member.id,
     currentMonth,
   );
+  const returnedMonths = listReturnedMonths(db, member.id);
   const base: DashboardData = {
     isAdmin,
     today,
@@ -171,7 +175,14 @@ export function getDashboardData(
       status: memberSubmission.status,
       submittedAt: memberSubmission.submittedAt,
     },
-    previousMonth: getPreviousMonth(db, member.id, isAdmin, currentMonth),
+    returnedMonths,
+    previousMonth: getPreviousMonth(
+      db,
+      member.id,
+      isAdmin,
+      currentMonth,
+      returnedMonths.map(({ month }) => month),
+    ),
     teamSubmissionStatus: null,
     teamInputStatus: null,
     projectSummaries: null,
@@ -193,6 +204,7 @@ function getPreviousMonth(
   memberId: string,
   isAdmin: boolean,
   currentMonth: string,
+  returnedMonths: string[],
 ): DashboardData["previousMonth"] {
   const previous = getUnconfirmedPreviousMonth(db, currentMonth);
   if (!previous) return null;
@@ -200,6 +212,8 @@ function getPreviousMonth(
   const isInReview = previous.effortStatus === "in_review";
   const isOwnSubmissionMissing =
     !isInReview &&
+    // 差し戻しの案内と重ねて出さない。
+    !returnedMonths.includes(previous.month) &&
     previous.summary.members.some(
       (entry) => entry.member.id === memberId && entry.status === "draft",
     );

@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 
 import { createId } from "~/lib/id";
 
@@ -83,6 +83,25 @@ export function listMonthlyEffortSubmissionsByMonth(
     .all();
 }
 
+/** 管理者が差し戻し、まだ再提出されていない月。 */
+export function listReturnedMonthlyEffortSubmissions(
+  db: KosuDatabase,
+  memberId: string,
+) {
+  return db
+    .select()
+    .from(monthlyEffortSubmissions)
+    .where(
+      and(
+        eq(monthlyEffortSubmissions.memberId, memberId),
+        eq(monthlyEffortSubmissions.status, "draft"),
+        isNotNull(monthlyEffortSubmissions.returnReason),
+      ),
+    )
+    .orderBy(asc(monthlyEffortSubmissions.month))
+    .all();
+}
+
 export function listMissingMonthlyEffortMemberIds(
   db: KosuDatabase,
   month: string,
@@ -143,6 +162,7 @@ export function invalidateSubmittedMonthlyEffort(
     month: string;
     actorMemberId: string;
     invalidatedAt: string;
+    returnReason?: string;
   },
 ) {
   return db
@@ -153,6 +173,7 @@ export function invalidateSubmittedMonthlyEffort(
       submittedAt: null,
       invalidatedByMemberId: input.actorMemberId,
       invalidatedAt: input.invalidatedAt,
+      returnReason: input.returnReason ?? null,
       updatedAt: input.invalidatedAt,
     })
     .where(

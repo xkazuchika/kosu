@@ -1,0 +1,1 @@
+ALTER TABLE `monthly_effort_submissions` ADD `return_reason` text;

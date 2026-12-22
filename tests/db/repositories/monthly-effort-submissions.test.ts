@@ -96,6 +96,7 @@ describe("monthly effort submissions repository", () => {
         submittedAt: null,
         invalidatedByMemberId: admin.id,
         invalidatedAt: "2026-10-02T00:00:00.000Z",
+        returnReason: null,
       },
     );
   });

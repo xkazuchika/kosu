@@ -431,6 +431,8 @@ export const monthlyEffortSubmissions = sqliteTable(
       { onDelete: "set null" },
     ),
     invalidatedAt: text("invalidated_at"),
+    /** 管理者が差し戻したときの理由。実績の変更で下書きに戻ったときは null。 */
+    returnReason: text("return_reason"),
     isLegacyMigration: integer("is_legacy_migration", { mode: "boolean" })
       .notNull()
       .default(false),

@@ -63,6 +63,18 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {data.returnedMonths.map(({ month, reason }) => (
+        <StatusMessage key={month} role="note" tone="warning">
+          {month} の月次工数が差し戻されました。理由: {reason}
+          <Link
+            className="ml-2 font-semibold underline"
+            to={`/work-logs/month?month=${month}`}
+          >
+            {month} を直して再提出
+          </Link>
+        </StatusMessage>
+      ))}
+
       {data.previousMonth ? (
         <PreviousMonthNotice previousMonth={data.previousMonth} />
       ) : null}
