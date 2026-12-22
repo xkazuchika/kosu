@@ -22,17 +22,6 @@ export type DailyPlanComparisonInput = {
   workLogs: DailyWorkLog[];
 };
 
-function groupByDate<T>(items: T[], getDate: (item: T) => string) {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const date = getDate(item);
-    const group = groups.get(date);
-    if (group) group.push(item);
-    else groups.set(date, [item]);
-  }
-  return groups;
-}
-
 function compareProjects(plans: DailyPlan[], actuals: DailyActual[]) {
   const projects = new Map<
     string,
@@ -68,8 +57,6 @@ function compareProjects(plans: DailyPlan[], actuals: DailyActual[]) {
  * これからの予定として分け、まだ来ていない日を不足と数えない。
  */
 export function compareDailyPlans(input: DailyPlanComparisonInput) {
-  const plansByDate = groupByDate(input.plans, (plan) => plan.planDate);
-  const actualsByDate = groupByDate(input.actuals, (item) => item.workDate);
   const workingHoursByDate = new Map(
     input.workLogs.map((log) => [log.workDate, log.totalWorkingHours]),
   );
@@ -84,8 +71,8 @@ export function compareDailyPlans(input: DailyPlanComparisonInput) {
   };
 
   const rows = listMonthDates(input.month).map((date) => {
-    const plans = plansByDate.get(date) ?? [];
-    const actuals = actualsByDate.get(date) ?? [];
+    const plans = input.plans.filter((item) => item.planDate === date);
+    const actuals = input.actuals.filter((item) => item.workDate === date);
     const workingHours = workingHoursByDate.get(date);
     const plannedHours = plans.reduce(
       (sum, item) => sum + item.plannedHours,
@@ -95,15 +82,16 @@ export function compareDailyPlans(input: DailyPlanComparisonInput) {
       (sum, item) => sum + item.allocatedHours,
       0,
     );
+    const variance = actualHours - plannedHours;
     const isCompared = date < input.today || actuals.length > 0;
     const isMissingActual =
       isCompared && plans.length > 0 && workingHours === undefined;
-    const isUnplanned = isCompared && actuals.length > 0 && plans.length === 0;
+    const isUnplanned = actuals.length > 0 && plans.length === 0;
 
     if (isCompared) {
       summary.plannedHours += plannedHours;
       summary.actualHours += actualHours;
-      summary.variance += actualHours - plannedHours;
+      summary.variance += variance;
     } else {
       summary.upcomingPlannedHours += plannedHours;
     }
@@ -114,7 +102,7 @@ export function compareDailyPlans(input: DailyPlanComparisonInput) {
       date,
       plannedHours,
       actualHours,
-      variance: actualHours - plannedHours,
+      variance,
       isCompared,
       isUpcoming: !isCompared && plans.length > 0,
       isMissingActual,
