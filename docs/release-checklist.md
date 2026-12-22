@@ -8,9 +8,9 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.14.1
-- Commit: the main-branch commit containing this version and `docs/releases/v0.14.1.md`; exact SHA is recorded in GitHub Actions and the release tag.
-- Verification date: 2026-12-20
+- Version: v0.15.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.15.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Verification date: 2026-12-22
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
 ## Automated Quality Gates
@@ -74,7 +74,7 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 ## Scope, Documentation, And Rollback
 
 - [ ] README, user guide, OpenSpec main specs, and application version describe the same supported scope.
-- [ ] Supported reports are limited to effort, planned-versus-actual, and administrator-only project financial review.
+- [ ] Supported reports are limited to effort, monthly and daily planned-versus-actual, and administrator-only project financial review.
 - [ ] Full resource planning, accounting, invoicing, payroll, expenses, procurement, and multi-instance operation remain clearly out of scope.
 - [ ] Monthly-close release notes state that snapshots cover direct labor cost only and exclude external, subcontractor, expense, and indirect costs.
 - [ ] Do not roll back only the app after effort-state migration: older code ignores effort-only protection. Stop the app, separately save post-migration input, and restore the pre-migration database with its matching old app. Communicate the data period lost by restoring.
@@ -85,6 +85,7 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Current Dependency Review
 
+- 2026-12-22: Playwright 1.66.1, Vite 8.4.5, `@vitejs/plugin-react` 6.4.0, `lucide-react` 1.95.0 and `typescript-eslint` 8.77.0 were updated within their ranges; `package.json` no longer uses `latest`. Full `npm audit` reports 0 vulnerabilities. TypeScript 7 stays blocked (`typescript-eslint` 8.77.0 still requires `<6.1.0`), and `better-sqlite3` stays on 12.11.1.
 - 2026-12-20: The required runtime is now Node.js 26.x (`engines` `^26.0.0`; the Windows installer accepts only major 26). The upper bound follows `better-sqlite3` 12.11.1, whose `engines` lists Node.js up to 26.x; on later majors without a prebuilt binding npm falls back to `node-gyp` and needs Visual Studio on Windows. Revisit when a `better-sqlite3` release supports the next LTS (Node.js 28). TypeScript 7.1.2 remains blocked by `typescript-eslint` 8.76.0 (`<6.1.0`), and `better-sqlite3` 13.2.0 still has no install script while shipping `binding.gyp`, so npm's implicit `node-gyp rebuild` applies on npm 10 and 11 alike.
 - 2026-12-19: Node.js 26 (Active LTS until 2027-10-20, end of life 2029-04-30) became the recommended baseline; Node.js 22 reaches end of life on 2027-04-30. The supported minimum remains 22.22. CI runs Quality gate and Browser smoke on Node.js 26 and Windows installation smoke on both 26 and 22.22.0. The Dockerfile uses `node:26-slim` (Node.js 26.15.1 / npm 11.21.3); a local Colima build loaded `better-sqlite3`, applied migrations on a fresh volume, passed the foreign-key check, showed the setup screen, and stayed healthy after a container restart.
 - 2026-12-18: npm 12 (bundled with Node.js 26) blocks dependency install scripts not covered by `allowScripts`, which left `better-sqlite3` without its native binding. `package.json` now approves `better-sqlite3@12.11.1` (pinned) and denies `esbuild` and `fsevents`, whose scripts are not needed for build or tests. When updating `better-sqlite3`, re-run `npm install-scripts approve better-sqlite3` so the pinned entry matches. npm 10 (Node.js 22) ignores the field. On local Node.js 26.15 / npm 12.2.3, tests, typecheck, lint, build, fresh-database migration, Chromium E2E and installation smoke passed.
@@ -102,6 +103,13 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-22 — v0.15.0 candidate
+
+- Adds the read-only `/reports/daily-planned-vs-actual` report (OpenSpec change `2026-12-22-add-daily-planned-vs-actual-report`, 8 added `reports` requirements). Non-administrators are restricted to their own data; the loader returns no financial values. The monthly planned-versus-actual calculation is unchanged and gains only a link. The demo seed adds daily plans and stays idempotent.
+- No database migration or configuration change since v0.14.1; app-only rollback to v0.14.1 with the same data is possible.
+- Local (Node.js 26.15.1): 69 files / 440 tests, typecheck, lint, production build and Chromium E2E passed; the report was checked with demo data at 1280px and 390px. All 16 main specs pass `openspec validate --all --strict`.
+- Commit `3978b25` passed Quality gate, Browser smoke and Windows installation smoke. A behavior-preserving cleanup of the comparison service followed; the final version/documentation commit must pass all three before the manual Release workflow publishes v0.15.0.
 
 ### 2026-12-20 — v0.14.1 candidate
 

@@ -2,7 +2,7 @@
 
 `kosu` は、小さなチームや部門向けの軽量セルフホスト OSS 工数管理アプリです。
 
-現在のアプリバージョンは `v0.14.1` です。
+現在のアプリバージョンは `v0.15.0` です。
 
 重い SaaS や ERP を導入せずに、日次・週次の実績工数入力、案件・タスク別の実績工数、案件工数予算、日別・月次の予定工数、月別の総稼働時間、基本的な工数レポートを扱うことを目指しています。初期 UI とドキュメントは日本語ファーストです。
 
@@ -157,6 +157,10 @@ KOSU_DATA_DIR=/var/lib/kosu npm run db:migrate
 
 ![予定工数対実績工数](docs/images/planned-vs-actual.png)
 
+**日別予定工数対実績工数**：日別予定と実績を1日ずつ比べ、ずれた日と案件を確認します。
+
+![日別予定工数対実績工数](docs/images/daily-planned-vs-actual.png)
+
 画面の一覧:
 
 - ダッシュボード
@@ -293,6 +297,7 @@ npm run db:seed:demo
 
 ## バージョン履歴
 
+- `v0.15.0`: 日別の予定と実績を1日ずつ比べる「日別予定工数対実績工数」レポートを追加。デモデータに日別予定を追加し、依存関係を更新。DB・設定の変更はなし。
 - `v0.14.1`: ダッシュボードで今日の実績が未入力でも「完了」と表示される問題を修正。READMEに画面のスクリーンショットを追加。DB・設定の変更はなし。
 - `v0.14.0`: ログイン後のアプリ本体を入口の画面と同じデザインに刷新。サイドバーの区分名を日本語化し、月次締めの状態バッジとエラー画面を改善。機能・DB・設定の変更はなし。
 - `v0.13.0`: 必要なNode.jsを26系（LTS）に変更。Windowsの導入・起動バッチは26系以外で導入を案内して終了。機能・DB・設定の変更はなし。
@@ -342,4 +347,4 @@ Issue や Pull Request では、次の情報があると検討しやすくなり
 
 ## English Summary
 
-`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.14.1`; `v0.14.0` redesigned the whole interface around a graph-paper timesheet look; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
+`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.15.0`, which adds a daily planned-vs-actual report; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
