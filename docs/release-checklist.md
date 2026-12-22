@@ -8,8 +8,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.15.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.15.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Version: v0.16.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.16.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
 - Verification date: 2026-12-22
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
@@ -103,6 +103,14 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-22 — v0.16.0 candidate
+
+- Month-end closing (OpenSpec change `2026-12-22-close-month-end-gaps`): previous-month reminder on the dashboard, missing weekdays on the submission and closing screens (non-blocking), planned-to-actual copy limited to the workspace's current date, future months rejected for submission and closing, and acknowledgement required to start review before the current month's last day. Non-administrators receive only their own previous-month status.
+- Behavior-preserving cleanup: unused code and the `cookie` dependency removed, shared authorization/month/form helpers, and the daily entry and dashboard modules split; 38 rendered responses matched before and after the split. Three daily-entry operations without a control were removed (OpenSpec change `2026-12-22-remove-unused-daily-entry-operations`). Project types are shown in Japanese on three screens.
+- No database migration or configuration change since v0.15.0; app-only rollback to v0.15.0 with the same data is possible.
+- Local (Node.js 26.15.1): 69 files / 440 tests, typecheck, lint, production build and Chromium E2E passed; changed screens were checked with demo data at 1280px and 390px. All 16 main specs pass `openspec validate --all --strict`.
+- Commit `b8b91e5` passed Quality gate, Browser smoke and Windows installation smoke. The final version/documentation commit must pass all three before the manual Release workflow publishes v0.16.0.
 
 ### 2026-12-22 — v0.15.0 candidate
 

@@ -2,7 +2,7 @@
 
 `kosu` は、小さなチームや部門向けの軽量セルフホスト OSS 工数管理アプリです。
 
-現在のアプリバージョンは `v0.15.0` です。
+現在のアプリバージョンは `v0.16.0` です。
 
 重い SaaS や ERP を導入せずに、日次・週次の実績工数入力、案件・タスク別の実績工数、案件工数予算、日別・月次の予定工数、月別の総稼働時間、基本的な工数レポートを扱うことを目指しています。初期 UI とドキュメントは日本語ファーストです。
 
@@ -49,7 +49,7 @@ Dockerが使えないWindowsではNode.jsで直接起動し、導入用ファイ
 - 案件、案件工数予算、タスク、担当アサイン、メンバー自身による既存案件への自己アサイン
 - メンバー別の月次稼働可能時間と案件別の月次予定工数
 - 日別予定工数入力と月次予定工数との差分確認
-- 保存済みの日別予定工数から実績工数への反映
+- 保存済みの日別予定工数から、今日までの実績工数への反映
 - 日別の総稼働時間と案件・タスク別の実績工数を複数行で一括入力
 - 日別予定・直近勤務日からの未保存下書きと、残時間の一括割当
 - 月曜から日曜までの週次実績工数入力
@@ -193,9 +193,9 @@ KOSU_DATA_DIR=/var/lib/kosu npm run db:migrate
 
 ## 月次締め
 
-メンバーは `/work-logs/month` で勤務時間と案件別配賦の差分を解消し、月次工数を提出します。対象メンバーは0時間の月も明示提出します。管理者は、当月の活動証跡がある無効メンバーも代理提出できます。提出後の実績変更では、そのメンバー・月だけ下書きに戻ります。予定・稼働可能時間・原価だけの変更では戻りません。
+メンバーは `/work-logs/month` で勤務時間と案件別配賦の差分を解消し、月次工数を提出します。対象メンバーは0時間の月も明示提出します。管理者は、当月の活動証跡がある無効メンバーも代理提出できます。提出後の実績変更では、そのメンバー・月だけ下書きに戻ります。予定・稼働可能時間・原価だけの変更では戻りません。前月の提出や確定が残っている間は、ダッシュボードに案内が出ます。
 
-管理者は `/period-locks` の「工数レビューを開始」→「工数を確定」で時間管理を完了できます。必要なのは全対象者の提出と、保存された勤務時間・配賦時間の一致だけです。予定・稼働可能時間・予定確認・単価・契約額・人件費予算は必須ではありません。
+管理者は `/period-locks` の「工数レビューを開始」→「工数を確定」で時間管理を完了できます。必要なのは全対象者の提出と、保存された勤務時間・配賦時間の一致だけです。平日の未入力日も表示しますが、確定は止めません。予定・稼働可能時間・予定確認・単価・契約額・人件費予算は必須ではありません。
 
 金額も管理する場合だけ「任意: 原価の確認・承認」を開きます。工数確定後、欠損単価と必要な契約売上・人件費予算を補い、「原価レビューを開始」→「原価を承認」と進めます。原価側では当月と過去の原価欠損も確認します。日次・月次予定の差は警告であり、工数確定や原価承認を妨げません。「工数確定済み / 原価未確認」は正常な完了状態です。
 
@@ -297,6 +297,7 @@ npm run db:seed:demo
 
 ## バージョン履歴
 
+- `v0.16.0`: 月末の締めを改善。前月の締め残しをダッシュボードに表示し、提出と月次締めで平日の未入力日を確認できるように変更。予定から実績への反映を今日までに限定し、未来の月の締めを防止。DB・設定の変更はなし。
 - `v0.15.0`: 日別の予定と実績を1日ずつ比べる「日別予定工数対実績工数」レポートを追加。デモデータに日別予定を追加し、依存関係を更新。DB・設定の変更はなし。
 - `v0.14.1`: ダッシュボードで今日の実績が未入力でも「完了」と表示される問題を修正。READMEに画面のスクリーンショットを追加。DB・設定の変更はなし。
 - `v0.14.0`: ログイン後のアプリ本体を入口の画面と同じデザインに刷新。サイドバーの区分名を日本語化し、月次締めの状態バッジとエラー画面を改善。機能・DB・設定の変更はなし。
@@ -347,4 +348,4 @@ Issue や Pull Request では、次の情報があると検討しやすくなり
 
 ## English Summary
 
-`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.15.0`, which adds a daily planned-vs-actual report; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
+`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.16.0`, which makes missing entries and unfinished previous months visible at month-end closing; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
