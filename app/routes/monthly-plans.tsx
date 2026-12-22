@@ -6,8 +6,8 @@ import type { Route } from "./+types/monthly-plans";
 import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/form";
 import { DataTable } from "~/components/ui/table";
+import { Field, Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { findCapacityByMemberAndMonth } from "~/db/repositories/member-monthly-capacities";
 import { listMonthlyPlansByMemberAndMonth } from "~/db/repositories/monthly-plans";
@@ -149,15 +149,9 @@ export default function MonthlyPlans() {
             className="flex flex-col gap-4 sm:flex-row sm:items-end"
             method="get"
           >
-            <div>
-              <label className="text-sm font-medium text-slate-800">月</label>
-              <Input
-                className="mt-1"
-                defaultValue={currentMonth}
-                name="month"
-                type="month"
-              />
-            </div>
+            <Field label="月">
+              <Input defaultValue={currentMonth} name="month" type="month" />
+            </Field>
             <Button type="submit" variant="primary">
               表示
             </Button>

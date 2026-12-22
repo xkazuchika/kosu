@@ -6,7 +6,9 @@ type StatusTone = "danger" | "info" | "success" | "warning";
 
 type StatusMessageProps = {
   children: ReactNode;
-  title: string;
+  className?: string;
+  /** 操作の結果ではなく、常に表示する説明には note を使う。 */
+  role?: "alert" | "note" | "status";
   tone?: StatusTone;
 };
 
@@ -17,28 +19,23 @@ const toneClasses: Record<StatusTone, string> = {
   warning: "border-amber-500 bg-amber-50 text-amber-950",
 };
 
-const toneLabels: Record<StatusTone, string> = {
-  danger: "エラー",
-  info: "情報",
-  success: "完了",
-  warning: "警告",
-};
-
+/** 色だけに頼らないよう、何が起きたかは本文に書く。 */
 export function StatusMessage({
   children,
-  title,
+  className,
   tone = "info",
+  role = tone === "danger" ? "alert" : "status",
 }: StatusMessageProps) {
   return (
-    <div
-      className={cn("rounded-sm border-l-[3px] px-4 py-3", toneClasses[tone])}
-      role={tone === "danger" ? "alert" : "status"}
+    <p
+      className={cn(
+        "rounded-sm border-l-[3px] px-4 py-3 text-sm leading-6",
+        toneClasses[tone],
+        className,
+      )}
+      role={role}
     >
-      <h2 className="text-sm font-bold">
-        <span className="mr-2 font-normal">{toneLabels[tone]}</span>
-        {title}
-      </h2>
-      <div className="mt-1 text-sm leading-6">{children}</div>
-    </div>
+      {children}
+    </p>
   );
 }

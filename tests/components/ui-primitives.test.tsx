@@ -30,13 +30,16 @@ test("empty state explains missing setup data", () => {
   );
 });
 
-test("status message does not rely on color alone", () => {
+test("status messages announce errors, results, and notes differently", () => {
   render(
-    <StatusMessage tone="danger" title="保存できません">
-      入力内容を確認してください
-    </StatusMessage>,
+    <>
+      <StatusMessage tone="danger">保存できません</StatusMessage>
+      <StatusMessage tone="success">保存しました</StatusMessage>
+      <StatusMessage role="note">承認済みです</StatusMessage>
+    </>,
   );
 
   expect(screen.getByRole("alert")).toHaveTextContent("保存できません");
-  expect(screen.getByText("入力内容を確認してください")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("保存しました");
+  expect(screen.getByRole("note")).toHaveTextContent("承認済みです");
 });

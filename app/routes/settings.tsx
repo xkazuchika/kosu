@@ -4,6 +4,7 @@ import type { Route } from "./+types/settings";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Field, Input } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import { updateWorkspace, findWorkspace } from "~/db/repositories/workspace";
 import { normalizeTimeZone } from "~/lib/time";
@@ -82,20 +83,14 @@ export default function Settings({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {timezoneWarning ? (
-            <p
-              className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" role="alert" tone="warning">
               {timezoneWarning}
-            </p>
+            </StatusMessage>
           ) : null}
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <Form method="post" className="space-y-4">
             <Field label="ワークスペース名">

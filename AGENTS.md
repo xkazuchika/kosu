@@ -18,7 +18,7 @@ Application code lives in `app/`: route modules in `routes/`, shared UI in `comp
   - `indigo` is the primary action color.
   - `emerald` means done, `amber` means today or a warning, and `red` means an error.
 
-  Use these existing utility classes rather than new hex values, and keep form-control borders at `slate-300` or darker (3:1 contrast). The landing, login, setup, and error screens use `EntryLayout` (`app/components/entry-layout.tsx`) with `app/styles/landing.css`. Fonts are BIZ UDPGothic and BIZ UDGothic, loaded from Google Fonts in `app/root.tsx`.
+  Build screens from `app/components/ui/`: `Field` with `Input` or `Select` for labelled controls, `StatusMessage` for results and notices, `Metric` for a labelled figure, and `Badge`, `Card`, `DataTable`, and `EmptyState`. Use these existing utility classes rather than new hex values, and keep form-control borders at `slate-300` or darker (3:1 contrast). The landing, login, setup, and error screens use `EntryLayout` (`app/components/entry-layout.tsx`) with `app/styles/landing.css`. Fonts are BIZ UDPGothic and BIZ UDGothic, loaded from Google Fonts in `app/root.tsx`.
 
 - **Installers**: `install.bat`, `start.bat`, and `npm run setup:local` / `start:local` share `scripts/install/`. They generate `.env` with a random secret and check the Node.js version in `scripts/install/common.mjs`.
 

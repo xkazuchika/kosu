@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../../app/components/ui/card";
-import { Field, Input } from "../../app/components/ui/form";
+import { Field, Input, Select } from "../../app/components/ui/form";
 import { DataTable } from "../../app/components/ui/table";
 
 test("button exposes variants without losing native button behavior", () => {
@@ -48,6 +48,20 @@ test("field wires labels and validation messages to inputs", () => {
 
   expect(screen.getByLabelText("稼働時間")).toHaveAttribute("name", "hours");
   expect(screen.getByText("0.25h 単位で入力してください")).toBeInTheDocument();
+});
+
+test("field labels a select like any other control", () => {
+  render(
+    <Field label="対象メンバー">
+      <Select name="memberId">
+        <option value="a">佐藤 花子</option>
+      </Select>
+    </Field>,
+  );
+
+  expect(screen.getByRole("combobox", { name: "対象メンバー" })).toHaveValue(
+    "a",
+  );
 });
 
 test("data table renders accessible column headers and empty fallback", () => {

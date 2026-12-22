@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { Badge } from "~/components/ui/badge";
+import { StatusMessage } from "~/components/ui/status-message";
 
 type Status = "open" | "in_review" | "confirmed" | "approved";
 const statusLabels: Record<Status, string> = {
@@ -54,10 +55,7 @@ export function MonthlyCloseReadOnlyNotice({
   if (status === "open") return null;
 
   return (
-    <p
-      className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
-      role="status"
-    >
+    <StatusMessage tone="warning">
       {month} は「{statusLabels[status]}」のため閲覧のみです。修正する場合は
       <Link
         className="font-semibold text-indigo-700 hover:underline"
@@ -66,6 +64,6 @@ export function MonthlyCloseReadOnlyNotice({
         月次締め
       </Link>
       で理由を記録して再オープンしてください。
-    </p>
+    </StatusMessage>
   );
 }

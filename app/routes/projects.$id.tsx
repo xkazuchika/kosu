@@ -4,7 +4,9 @@ import type { Route } from "./+types/projects.$id";
 import { Button } from "~/components/ui/button";
 import { projectTypeLabels } from "~/lib/master-labels";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
+import { Metric } from "~/components/ui/metric";
 import { createDatabaseConnection } from "~/db/client";
 import {
   archiveProject,
@@ -139,12 +141,9 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <p className="mb-4 text-sm text-slate-600">
             案件コード・名称・種別の変更は、過去の工数レポートにも反映されます。当時の分類を固定するものではなく、記録済みの時間や保存済みの原価単価は変更しません。
@@ -158,8 +157,7 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
               <Input name="name" defaultValue={project.name} required />
             </Field>
             <Field label="タイプ">
-              <select
-                className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              <Select
                 defaultValue={project.projectType}
                 name="projectType"
                 required
@@ -169,7 +167,7 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="クライアント名">
               <Input
@@ -222,14 +220,11 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
             {project.revenueOrBudgetAmount !== null &&
             project.contractRevenueAmount === null &&
             project.laborCostBudgetAmount === null ? (
-              <p
-                className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-                role="status"
-              >
+              <StatusMessage tone="warning">
                 旧「売上または予算」は{" "}
                 {project.revenueOrBudgetAmount.toLocaleString()}{" "}
                 円です。意味を自動判定できないため、契約売上または人件費予算として改めて入力してください。
-              </p>
+              </StatusMessage>
             ) : null}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="primary">
@@ -280,7 +275,7 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-3">
-            <EffortMetric
+            <Metric
               label="工数予算"
               value={
                 effort.effortBudgetHours === null
@@ -288,75 +283,57 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
                   : `${effort.effortBudgetHours}h`
               }
             />
-            <EffortMetric label="割当済み" value={`${effort.plannedHours}h`} />
-            <EffortMetric label="実績" value={`${effort.actualHours}h`} />
-            <EffortMetric
+            <Metric label="割当済み" value={`${effort.plannedHours}h`} />
+            <Metric label="実績" value={`${effort.actualHours}h`} />
+            <Metric
               label="未割当枠"
               value={
                 effort.unallocatedHours === null
                   ? "-"
                   : `${effort.unallocatedHours}h`
               }
-              warning={
+              tone={
                 effort.unallocatedHours !== null && effort.unallocatedHours < 0
+                  ? "warning"
+                  : "neutral"
               }
             />
-            <EffortMetric
+            <Metric
               label="案件残工数"
               value={
                 effort.remainingHours === null
                   ? "-"
                   : `${effort.remainingHours}h`
               }
-              warning={
+              tone={
                 effort.remainingHours !== null && effort.remainingHours < 0
+                  ? "warning"
+                  : "neutral"
               }
             />
-            <EffortMetric
+            <Metric
               label="工数消化率"
               value={
                 effort.consumptionRate === null
                   ? "-"
                   : `${(effort.consumptionRate * 100).toFixed(1)}%`
               }
-              warning={
+              tone={
                 effort.consumptionRate !== null && effort.consumptionRate > 1
+                  ? "warning"
+                  : "neutral"
               }
             />
           </div>
           {effort.isOverPlanned || effort.isOverActual ? (
-            <p
-              className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-              role="status"
-            >
+            <StatusMessage className="mt-4" tone="warning">
               {effort.isOverActual
                 ? "実績工数が工数予算を超過しています。"
                 : "割当済み工数が工数予算を超過しています。"}
-            </p>
+            </StatusMessage>
           ) : null}
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-function EffortMetric({
-  label,
-  value,
-  warning = false,
-}: {
-  label: string;
-  value: string;
-  warning?: boolean;
-}) {
-  return (
-    <div className="rounded-xl bg-slate-50 p-4">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p
-        className={`mt-1 text-2xl font-semibold ${warning ? "text-amber-700" : "text-slate-950"}`}
-      >
-        {value}
-      </p>
     </div>
   );
 }

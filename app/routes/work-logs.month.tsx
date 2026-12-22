@@ -13,6 +13,8 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import {
   createDailyWorkLog,
@@ -359,12 +361,7 @@ export default function WorkLogMonth() {
       <MonthlyCloseReadOnlyNotice month={month} status={closeStatus} />
 
       {actionData?.error ? (
-        <p
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-          role="alert"
-        >
-          {actionData.error}
-        </p>
+        <StatusMessage tone="danger">{actionData.error}</StatusMessage>
       ) : null}
 
       <Card>
@@ -377,32 +374,19 @@ export default function WorkLogMonth() {
             method="get"
           >
             {isAdmin ? (
-              <div>
-                <label className="text-sm font-medium text-slate-800">
-                  対象メンバー
-                </label>
-                <select
-                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                  defaultValue={targetMember.id}
-                  name="memberId"
-                >
+              <Field label="対象メンバー">
+                <Select defaultValue={targetMember.id} name="memberId">
                   {members.map((member) => (
                     <option key={member.id} value={member.id}>
                       {member.displayName}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             ) : null}
-            <div>
-              <label className="text-sm font-medium text-slate-800">月</label>
-              <input
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                defaultValue={month}
-                name="month"
-                type="month"
-              />
-            </div>
+            <Field label="月">
+              <Input defaultValue={month} name="month" type="month" />
+            </Field>
             <Button type="submit" variant="primary">
               表示
             </Button>
@@ -532,14 +516,16 @@ export default function WorkLogMonth() {
                         {row.weekday}
                       </td>
                       <td className="py-2 pr-4 text-right">
-                        <input
-                          className="w-24 rounded-lg border border-slate-300 px-3 py-2 text-right text-sm disabled:bg-slate-100"
-                          defaultValue={row.totalWorkingHours || ""}
-                          disabled={readOnly}
-                          name="totalWorkingHours"
-                          step="0.25"
-                          type="number"
-                        />
+                        <div className="ml-auto w-24">
+                          <Input
+                            className="text-right"
+                            defaultValue={row.totalWorkingHours || ""}
+                            disabled={readOnly}
+                            name="totalWorkingHours"
+                            step="0.25"
+                            type="number"
+                          />
+                        </div>
                       </td>
                       <td className="py-2 pr-4 text-right">
                         {row.allocatedTotal}h

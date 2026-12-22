@@ -9,7 +9,8 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import type { KosuDatabase } from "~/db/client";
 import {
@@ -674,21 +675,11 @@ export default function WorkLogEntry({ actionData }: Route.ComponentProps) {
       </div>
 
       {actionData?.error ? (
-        <p
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-          role="alert"
-        >
-          {actionData.error}
-        </p>
+        <StatusMessage tone="danger">{actionData.error}</StatusMessage>
       ) : null}
 
       {actionData?.success ? (
-        <p
-          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
-          role="status"
-        >
-          {actionData.success}
-        </p>
+        <StatusMessage tone="success">{actionData.success}</StatusMessage>
       ) : null}
 
       <Card>
@@ -859,9 +850,8 @@ export function DailyEntryEditor({
                       type="hidden"
                       value={row.allocationId}
                     />
-                    <select
+                    <Select
                       aria-label={`案件 ${rowIndex + 1}`}
-                      className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
                       disabled={isLocked}
                       name="projectId"
                       onChange={(event) =>
@@ -881,7 +871,7 @@ export function DailyEntryEditor({
                             : ""}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {progress ? (
                       <p className="mt-1 text-xs text-slate-500">
                         今月 {progress.actualHours} / {progress.plannedHours}h ·
@@ -890,9 +880,8 @@ export function DailyEntryEditor({
                     ) : null}
                   </td>
                   <td className="min-w-44 px-3 py-3">
-                    <select
+                    <Select
                       aria-label={`タスク ${rowIndex + 1}`}
-                      className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100"
                       disabled={isLocked || !row.projectId}
                       name="taskId"
                       onChange={(event) =>
@@ -907,7 +896,7 @@ export function DailyEntryEditor({
                           {task.isArchived ? "（アーカイブ済み）" : ""}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </td>
                   <td className="min-w-36 px-3 py-3">
                     <Input

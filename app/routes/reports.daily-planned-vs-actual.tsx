@@ -6,6 +6,8 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
+import { Field, Input, Select } from "~/components/ui/form";
+import { Metric } from "~/components/ui/metric";
 import { createDatabaseConnection } from "~/db/client";
 import { listMembers } from "~/db/repositories/members";
 import {
@@ -120,15 +122,8 @@ export default function DailyPlannedVsActual() {
             method="get"
           >
             {data.isAdmin ? (
-              <div>
-                <label
-                  className="text-sm font-medium text-slate-800"
-                  htmlFor="comparison-member"
-                >
-                  対象メンバー
-                </label>
-                <select
-                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              <Field label="対象メンバー">
+                <Select
                   defaultValue={data.targetMember.id}
                   id="comparison-member"
                   name="memberId"
@@ -138,24 +133,17 @@ export default function DailyPlannedVsActual() {
                       {memberLabel(member)}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             ) : null}
-            <div>
-              <label
-                className="text-sm font-medium text-slate-800"
-                htmlFor="comparison-month"
-              >
-                月
-              </label>
-              <input
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            <Field label="月">
+              <Input
                 defaultValue={data.month}
                 id="comparison-month"
                 name="month"
                 type="month"
               />
-            </div>
+            </Field>
             <Button type="submit" variant="primary">
               表示
             </Button>
@@ -170,21 +158,21 @@ export default function DailyPlannedVsActual() {
               <CardTitle>合計</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-                <Figure
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <Metric
                   label="予定"
                   value={formatHours(summary.plannedHours)}
                 />
-                <Figure label="実績" value={formatHours(summary.actualHours)} />
-                <Figure
+                <Metric label="実績" value={formatHours(summary.actualHours)} />
+                <Metric
                   label="差分（実績 - 予定）"
                   value={formatSignedHours(summary.variance)}
                 />
-                <Figure
+                <Metric
                   label="これからの予定"
                   value={formatHours(summary.upcomingPlannedHours)}
                 />
-              </dl>
+              </div>
               <p className="text-sm text-slate-600">
                 予定・実績・差分は、昨日までの日と、実績を入力済みの日の合計です。
                 {summary.missingActualDays > 0
@@ -239,17 +227,6 @@ export default function DailyPlannedVsActual() {
           title="この月の日別予定がありません"
         />
       )}
-    </div>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-slate-600">{label}</dt>
-      <dd className="font-num mt-1 text-2xl font-bold text-slate-950">
-        {value}
-      </dd>
     </div>
   );
 }

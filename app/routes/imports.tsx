@@ -4,6 +4,8 @@ import type { Route } from "./+types/imports";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import { createImportJob, listImportJobs } from "~/db/repositories/import-jobs";
 import { listCapacitiesByMember } from "~/db/repositories/member-monthly-capacities";
@@ -256,21 +258,13 @@ export default function Imports() {
         </CardHeader>
         <CardContent className="space-y-4">
           {actionData && "error" in actionData ? (
-            <p
-              className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
-              {actionData.error}
-            </p>
+            <StatusMessage tone="danger">{actionData.error}</StatusMessage>
           ) : null}
           {actionData && "result" in actionData && actionData.result ? (
-            <p
-              className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
-              role="status"
-            >
+            <StatusMessage tone="success">
               {actionData.result.imported} 件をインポートしました（失敗{" "}
               {actionData.result.failed} 件）
-            </p>
+            </StatusMessage>
           ) : null}
 
           <Form
@@ -278,22 +272,15 @@ export default function Imports() {
             encType="multipart/form-data"
             method="post"
           >
-            <div>
-              <label className="text-sm font-medium text-slate-800">
-                インポート種別
-              </label>
-              <select
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                name="type"
-                defaultValue={type}
-              >
+            <Field label="インポート種別">
+              <Select name="type" defaultValue={type}>
                 {importTypes.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
             <div>
               <Button
                 formNoValidate
@@ -315,10 +302,7 @@ export default function Imports() {
                 現在データをエクスポート
               </Button>
             </div>
-            <div>
-              <label className="text-sm font-medium text-slate-800">
-                CSV ファイル
-              </label>
+            <Field label="CSV ファイル">
               <input
                 className="mt-1 block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:font-medium"
                 name="file"
@@ -326,19 +310,15 @@ export default function Imports() {
                 accept=".csv"
                 required
               />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-800">
-                初期パスワード（メンバー新規作成時のみ）
-              </label>
-              <input
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            </Field>
+            <Field label="初期パスワード（メンバー新規作成時のみ）">
+              <Input
                 name="defaultPassword"
                 type="password"
                 minLength={8}
                 autoComplete="new-password"
               />
-            </div>
+            </Field>
             <div className="flex gap-2">
               <Button
                 name="intent"
@@ -372,15 +352,12 @@ export default function Imports() {
           </CardHeader>
           <CardContent>
             {preview.missingColumns.length > 0 ? (
-              <p
-                className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-                role="alert"
-              >
+              <StatusMessage className="mb-4" tone="danger">
                 テンプレートの必須列が不足しています:{" "}
                 {preview.missingColumns.join(", ")}
                 <br />
                 テンプレートをダウンロードして列を見直してください。
-              </p>
+              </StatusMessage>
             ) : null}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

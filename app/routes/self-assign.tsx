@@ -4,6 +4,7 @@ import type { Route } from "./+types/self-assign";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { DataTable } from "~/components/ui/table";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import { listActiveAssignmentsByMember } from "~/db/repositories/project-assignments";
 import {
@@ -86,12 +87,9 @@ export default function SelfAssign({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <DataTable
             columns={["コード", "名前", "タイプ", "アサイン"]}

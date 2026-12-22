@@ -3,7 +3,8 @@ import type { Route } from "./+types/members.new";
 
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import { createMember } from "~/db/repositories/members";
 import { requireAdministrator } from "~/services/auth";
@@ -76,12 +77,9 @@ export default function NewMember({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <Form method="post" className="space-y-4">
             <Field label="氏名">
@@ -91,14 +89,10 @@ export default function NewMember({ actionData }: Route.ComponentProps) {
               <Input name="email" type="email" required />
             </Field>
             <Field label="操作権限">
-              <select
-                className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                name="role"
-                required
-              >
+              <Select name="role" required>
                 <option value="member">メンバー</option>
                 <option value="admin">管理者</option>
-              </select>
+              </Select>
             </Field>
             <Field label="部署">
               <Input name="departmentName" />

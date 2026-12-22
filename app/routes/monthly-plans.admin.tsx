@@ -1,5 +1,7 @@
 import { Form, Link, useLoaderData } from "react-router";
 import { PlanningBalance } from "~/components/planning-balance";
+import { StatusMessage } from "~/components/ui/status-message";
+import { Field, Input, Select } from "~/components/ui/form";
 import { getMonthlyAllocationOverview } from "~/services/monthly-allocation-overview";
 import {
   confirmMonthlyPlan,
@@ -13,7 +15,6 @@ import {
 } from "~/components/monthly-close-status";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/form";
 import { DataTable } from "~/components/ui/table";
 import { createDatabaseConnection, type KosuDatabase } from "~/db/client";
 import {
@@ -293,15 +294,9 @@ export default function MonthlyPlansAdmin({
             className="flex flex-col gap-4 sm:flex-row sm:items-end"
             method="get"
           >
-            <div>
-              <label className="text-sm font-medium text-slate-800">月</label>
-              <Input
-                className="mt-1"
-                defaultValue={month}
-                name="month"
-                type="month"
-              />
-            </div>
+            <Field label="月">
+              <Input defaultValue={month} name="month" type="month" />
+            </Field>
             <Button type="submit" variant="primary">
               表示
             </Button>
@@ -310,12 +305,7 @@ export default function MonthlyPlansAdmin({
       </Card>
 
       {actionData?.error ? (
-        <p
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-          role="alert"
-        >
-          {actionData.error}
-        </p>
+        <StatusMessage tone="danger">{actionData.error}</StatusMessage>
       ) : null}
 
       <MonthlyCloseReadOnlyNotice month={month} status={closeStatus} />
@@ -531,62 +521,36 @@ export default function MonthlyPlansAdmin({
           >
             <input name="intent" type="hidden" value="plan" />
             <input name="month" type="hidden" value={month} />
-            <div>
-              <label className="text-sm font-medium text-slate-800">
-                メンバー
-              </label>
-              <select
-                className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                disabled={isLocked}
-                name="memberId"
-                required
-              >
+            <Field label="メンバー">
+              <Select disabled={isLocked} name="memberId" required>
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.displayName}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-800">案件</label>
-              <select
-                className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                disabled={isLocked}
-                name="projectId"
-                required
-              >
+              </Select>
+            </Field>
+            <Field label="案件">
+              <Select disabled={isLocked} name="projectId" required>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-800">
-                担当ロール
-              </label>
-              <input
-                className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                disabled={isLocked}
-                name="assignmentRole"
-                type="text"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-800">
-                予定工数
-              </label>
-              <input
-                className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              </Select>
+            </Field>
+            <Field label="担当ロール">
+              <Input disabled={isLocked} name="assignmentRole" type="text" />
+            </Field>
+            <Field label="予定工数">
+              <Input
                 disabled={isLocked}
                 name="plannedHours"
                 type="number"
                 step="0.25"
                 required
               />
-            </div>
+            </Field>
             <Button disabled={isLocked} type="submit" variant="primary">
               追加
             </Button>

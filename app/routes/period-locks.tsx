@@ -10,7 +10,8 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/form";
+import { Field, Input } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import {
   listMonthlyCostCloseEvents,
@@ -237,20 +238,10 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
       </div>
 
       {actionData?.error ? (
-        <p
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-          role="alert"
-        >
-          {actionData.error}
-        </p>
+        <StatusMessage tone="danger">{actionData.error}</StatusMessage>
       ) : null}
       {actionData?.success ? (
-        <p
-          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
-          role="status"
-        >
-          {actionData.success}
-        </p>
+        <StatusMessage tone="success">{actionData.success}</StatusMessage>
       ) : null}
 
       <Card>
@@ -262,21 +253,14 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             method="get"
           >
-            <div>
-              <label
-                className="text-sm font-medium text-slate-800"
-                htmlFor="monthly-close-month"
-              >
-                対象月
-              </label>
+            <Field label="対象月">
               <Input
-                className="mt-1"
                 defaultValue={month}
                 id="monthly-close-month"
                 name="month"
                 type="month"
               />
-            </div>
+            </Field>
             <Button type="submit" variant="outline">
               表示
             </Button>
@@ -313,9 +297,9 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
               </Button>
             </Form>
           ) : (
-            <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+            <StatusMessage role="note" tone="success">
               工数確定済みです。時間管理はこれで完了です。原価を管理しない場合、追加の操作は不要です。
-            </p>
+            </StatusMessage>
           )}
           {periodState.close?.effortReviewedAt ? (
             <p className="text-sm text-slate-600">
@@ -470,18 +454,9 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
             >
               <input name="month" type="hidden" value={month} />
               <div className="min-w-0 flex-1">
-                <label
-                  className="text-sm font-medium"
-                  htmlFor="monthly-close-reopen-reason"
-                >
-                  再オープン理由（必須）
-                </label>
-                <Input
-                  className="mt-1"
-                  id="monthly-close-reopen-reason"
-                  name="reason"
-                  required
-                />
+                <Field label="再オープン理由（必須）">
+                  <Input name="reason" required />
+                </Field>
               </div>
               <Button
                 name="intent"

@@ -4,7 +4,8 @@ import type { Route } from "./+types/projects.new";
 import { Button } from "~/components/ui/button";
 import { projectTypeLabels } from "~/lib/master-labels";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import { createProject } from "~/db/repositories/projects";
 import { logRouteError } from "~/lib/log";
@@ -108,12 +109,9 @@ export default function NewProject({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <Form method="post" className="space-y-4">
             <Field label="案件コード">
@@ -123,17 +121,13 @@ export default function NewProject({ actionData }: Route.ComponentProps) {
               <Input name="name" required />
             </Field>
             <Field label="タイプ">
-              <select
-                className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                name="projectType"
-                required
-              >
+              <Select name="projectType" required>
                 {Object.entries(projectTypeLabels).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="クライアント名">
               <Input name="clientName" />

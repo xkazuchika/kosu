@@ -4,6 +4,8 @@ import type { Route } from "./+types/projects.$id.assignments";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { DataTable } from "~/components/ui/table";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import {
   listMembers,
@@ -149,46 +151,34 @@ export default function ProjectAssignments({
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <Form
             method="post"
             className="flex flex-col gap-4 sm:flex-row sm:items-end"
           >
             <div className="flex-1">
-              <label className="text-sm font-medium text-slate-800">
-                メンバー
-              </label>
-              <select
-                aria-label="メンバー"
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                name="memberId"
-                required
-              >
-                <option value="">選択してください</option>
-                {availableMembers.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.displayName} ({member.email})
-                  </option>
-                ))}
-              </select>
+              <Field label="メンバー">
+                <Select name="memberId" required>
+                  <option value="">選択してください</option>
+                  {availableMembers.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.displayName} ({member.email})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </div>
             <div className="flex-1">
-              <label className="text-sm font-medium text-slate-800">
-                案件内の役割
-              </label>
-              <input
-                aria-label="案件内の役割"
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                name="assignmentRole"
-                placeholder="PM, Engineer など"
-                type="text"
-              />
+              <Field label="案件内の役割">
+                <Input
+                  name="assignmentRole"
+                  placeholder="PM, Engineer など"
+                  type="text"
+                />
+              </Field>
             </div>
             <Button type="submit" variant="primary">
               アサイン
@@ -222,12 +212,13 @@ export default function ProjectAssignments({
                     type="hidden"
                     value={assignment.memberId}
                   />
-                  <input
-                    aria-label={`${member?.displayName ?? "メンバー"}の案件内の役割`}
-                    className="w-36 rounded-lg border border-slate-300 px-2 py-1 text-sm"
-                    name="assignmentRole"
-                    defaultValue={assignment.assignmentRole ?? ""}
-                  />
+                  <div className="w-36">
+                    <Input
+                      aria-label={`${member?.displayName ?? "メンバー"}の案件内の役割`}
+                      name="assignmentRole"
+                      defaultValue={assignment.assignmentRole ?? ""}
+                    />
+                  </div>
                   <Button type="submit" variant="outline">
                     役割を保存
                   </Button>

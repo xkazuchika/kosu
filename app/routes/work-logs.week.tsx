@@ -5,7 +5,8 @@ import type { Route } from "./+types/work-logs.week";
 import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import {
   listMembers,
@@ -196,20 +197,10 @@ export default function WeeklyWorkLogs({ actionData }: Route.ComponentProps) {
       </div>
 
       {actionData?.error ? (
-        <p
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-          role="alert"
-        >
-          {actionData.error}
-        </p>
+        <StatusMessage tone="danger">{actionData.error}</StatusMessage>
       ) : null}
       {actionData?.success ? (
-        <p
-          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
-          role="status"
-        >
-          {actionData.success}
-        </p>
+        <StatusMessage tone="success">{actionData.success}</StatusMessage>
       ) : null}
 
       {data.isAdmin ? (
@@ -217,20 +208,15 @@ export default function WeeklyWorkLogs({ actionData }: Route.ComponentProps) {
           <CardContent>
             <Form className="flex flex-wrap items-end gap-3" method="get">
               <input name="date" type="hidden" value={initialDraft.dates[0]} />
-              <label className="text-sm font-medium">
-                対象メンバー
-                <select
-                  className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2"
-                  defaultValue={data.targetMember.id}
-                  name="memberId"
-                >
+              <Field label="対象メンバー">
+                <Select defaultValue={data.targetMember.id} name="memberId">
                   {data.members.map((member) => (
                     <option key={member.id} value={member.id}>
                       {member.displayName}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </Field>
               <Button type="submit" variant="outline">
                 表示
               </Button>
@@ -351,9 +337,8 @@ export function WeeklyEntryEditor({
             {draft.rows.map((row, rowIndex) => (
               <tr className="border-t border-slate-100 align-top" key={row.key}>
                 <td className="sticky left-0 bg-white px-3 py-2">
-                  <select
+                  <Select
                     aria-label={`案件 ${rowIndex + 1}`}
-                    className="block w-full rounded-lg border border-slate-300 bg-white px-2 py-2"
                     disabled={isLocked}
                     onChange={(event) =>
                       updateRow(row.key, {
@@ -370,10 +355,10 @@ export function WeeklyEntryEditor({
                         {referencedOnly.has(project.id) ? "（履歴）" : ""}
                       </option>
                     ))}
-                  </select>
-                  <select
+                  </Select>
+                  <Select
                     aria-label={`タスク ${rowIndex + 1}`}
-                    className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-2 py-2"
+                    className="mt-2"
                     disabled={isLocked || !row.projectId}
                     onChange={(event) =>
                       updateRow(row.key, { taskId: event.target.value })
@@ -389,7 +374,7 @@ export function WeeklyEntryEditor({
                           {task.isArchived ? "（履歴）" : ""}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                   <Input
                     aria-label={`備考 ${rowIndex + 1}`}
                     className="mt-2"

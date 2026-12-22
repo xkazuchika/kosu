@@ -1,20 +1,26 @@
-import type { InputHTMLAttributes, ReactElement, ReactNode } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactElement,
+  ReactNode,
+  SelectHTMLAttributes,
+} from "react";
 import { cloneElement, isValidElement, useId } from "react";
 
 import { cn } from "~/lib/class-names";
 
+const controlClasses =
+  "block w-full rounded-sm border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500";
+
 type InputProps = InputHTMLAttributes<HTMLInputElement>;
 
 export function Input({ className, ...props }: InputProps) {
-  return (
-    <input
-      className={cn(
-        "block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm shadow-slate-950/[0.02] placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <input className={cn(controlClasses, className)} {...props} />;
+}
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
+
+export function Select({ className, ...props }: SelectProps) {
+  return <select className={cn(controlClasses, className)} {...props} />;
 }
 
 type FieldProps = {

@@ -7,6 +7,7 @@ import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
+import { Field, Input } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { listPlannedVsActualByMonth } from "~/db/repositories/effort-allocations";
 import { findCapacityByMemberAndMonth } from "~/db/repositories/member-monthly-capacities";
@@ -203,15 +204,9 @@ export default function PlannedVsActual() {
             className="flex flex-col gap-4 sm:flex-row sm:items-end"
             method="get"
           >
-            <div>
-              <label className="text-sm font-medium text-slate-800">月</label>
-              <input
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                defaultValue={data.month}
-                name="month"
-                type="month"
-              />
-            </div>
+            <Field label="月">
+              <Input defaultValue={data.month} name="month" type="month" />
+            </Field>
             <Button type="submit" variant="primary">
               適用
             </Button>

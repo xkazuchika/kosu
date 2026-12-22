@@ -7,7 +7,8 @@ import {
 } from "~/components/monthly-close-status";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import { listDailyAllocationPlansByMemberAndMonth } from "~/db/repositories/daily-allocation-plans";
 import {
@@ -241,33 +242,22 @@ export default function DailyPlans() {
       </div>
 
       {actionData?.error ? (
-        <p
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-          role="alert"
-        >
-          {actionData.error}
-        </p>
+        <StatusMessage tone="danger">{actionData.error}</StatusMessage>
       ) : null}
       {actionData?.saveSummary ? (
-        <p
-          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
-          role="status"
-        >
+        <StatusMessage tone="success">
           日別予定工数を保存しました（更新 {actionData.saveSummary.upserted} 件
           / 削除 {actionData.saveSummary.deleted} 件）。
-        </p>
+        </StatusMessage>
       ) : null}
       {actionData?.copySummary ? (
-        <p
-          className="rounded-lg bg-sky-50 p-3 text-sm text-sky-800"
-          role="status"
-        >
+        <StatusMessage tone="info">
           実績工数へ反映しました（反映日 {actionData.copySummary.copiedDates} 日
           / 作成実績工数 {actionData.copySummary.createdAllocations} 件 /
           実績工数ありスキップ{" "}
           {actionData.copySummary.skippedExistingActualDates} 日 / 予定工数なし{" "}
           {actionData.copySummary.skippedNoPlanDates} 日）。
-        </p>
+        </StatusMessage>
       ) : null}
       <MonthlyCloseReadOnlyNotice
         month={data.month}
@@ -282,41 +272,28 @@ export default function DailyPlans() {
           <Form className="space-y-4" method="get">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
               {data.isAdmin ? (
-                <div>
-                  <label className="text-sm font-medium text-slate-800">
-                    対象メンバー
-                  </label>
-                  <select
-                    className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                    defaultValue={data.targetMember.id}
-                    name="memberId"
-                  >
+                <Field label="対象メンバー">
+                  <Select defaultValue={data.targetMember.id} name="memberId">
                     {data.members.map((member) => (
                       <option key={member.id} value={member.id}>
                         {member.displayName}
                       </option>
                     ))}
-                  </select>
-                </div>
+                  </Select>
+                </Field>
               ) : null}
-              <div>
-                <label className="text-sm font-medium text-slate-800">月</label>
-                <Input
-                  className="mt-1"
-                  defaultValue={data.month}
-                  name="month"
-                  type="month"
-                />
-              </div>
+              <Field label="月">
+                <Input defaultValue={data.month} name="month" type="month" />
+              </Field>
               <Button type="submit" variant="primary">
                 表示
               </Button>
             </div>
             {data.assignedProjects.length > 0 ? (
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-800">
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium text-slate-800">
                   表示案件
-                </label>
+                </legend>
                 <div className="flex flex-wrap gap-3 rounded-lg bg-slate-50 p-3">
                   {data.assignedProjects.map((project) => (
                     <label
@@ -335,7 +312,7 @@ export default function DailyPlans() {
                     </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
             ) : null}
           </Form>
         </CardContent>

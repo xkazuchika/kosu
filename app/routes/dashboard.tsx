@@ -15,6 +15,8 @@ import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
 import { Badge } from "~/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
+import { StatusMessage } from "~/components/ui/status-message";
+import { Metric } from "~/components/ui/metric";
 import { createDatabaseConnection } from "~/db/client";
 import {
   findDailyWorkLogByMemberAndDate,
@@ -494,7 +496,7 @@ export default function Dashboard() {
       </section>
 
       {data.incompleteAllocationsCount > 0 ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <StatusMessage role="note" tone="warning">
           今月の未割当または超過の日が {data.incompleteAllocationsCount}{" "}
           件あります。
           <Link
@@ -503,7 +505,7 @@ export default function Dashboard() {
           >
             日別工数実績を確認
           </Link>
-        </div>
+        </StatusMessage>
       ) : null}
 
       <section className="space-y-3">
@@ -712,27 +714,6 @@ function SectionHeading({
         {title}
       </h2>
       <p className="text-sm text-slate-600">{description}</p>
-    </div>
-  );
-}
-
-function Metric({
-  label,
-  tone = "neutral",
-  value,
-}: {
-  label: string;
-  tone?: "neutral" | "warning";
-  value: string;
-}) {
-  return (
-    <div className="rounded-sm border border-slate-200 bg-slate-50 p-4">
-      <p className="text-xs font-bold text-slate-500">{label}</p>
-      <p
-        className={`mt-1 text-2xl font-bold ${tone === "warning" ? "text-amber-700" : "text-slate-950"}`}
-      >
-        {value}
-      </p>
     </div>
   );
 }

@@ -4,8 +4,9 @@ import type { Route } from "./+types/projects.$id.tasks";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input } from "~/components/ui/form";
 import { DataTable } from "~/components/ui/table";
+import { Field, Input } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import { findProjectById } from "~/db/repositories/projects";
 import {
@@ -97,12 +98,9 @@ export default function ProjectTasks({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <p className="mb-4 text-sm text-slate-600">
             タスクは案件内の工数を細かく分けたい場合だけ使います。使わない場合は、日別工数実績入力で案件だけを選んで実績工数を登録できます。

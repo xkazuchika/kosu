@@ -4,6 +4,7 @@ import type { Route } from "./+types/work-logs";
 import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
 import { Badge } from "~/components/ui/badge";
 import { DataTable } from "~/components/ui/table";
+import { Field, Input, Select } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { listDailyWorkLogsByMemberAndMonth } from "~/db/repositories/daily-work-logs";
 import { listAllocationsByWorkLog } from "~/db/repositories/effort-allocations";
@@ -121,44 +122,25 @@ export default function WorkLogs() {
         method="get"
       >
         {isAdmin ? (
-          <div>
-            <label className="text-sm font-medium text-slate-800">
-              対象メンバー
-            </label>
-            <select
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              defaultValue={targetMember.id}
-              name="memberId"
-            >
+          <Field label="対象メンバー">
+            <Select defaultValue={targetMember.id} name="memberId">
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
                   {member.displayName}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
         ) : null}
-        <div>
-          <label className="text-sm font-medium text-slate-800">対象月</label>
-          <input
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            defaultValue={month}
-            name="month"
-            type="month"
-            required
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium text-slate-800">状態</label>
-          <select
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            defaultValue={status}
-            name="status"
-          >
+        <Field label="対象月">
+          <Input defaultValue={month} name="month" type="month" required />
+        </Field>
+        <Field label="状態">
+          <Select defaultValue={status} name="status">
             <option value="all">すべて</option>
             <option value="unbalanced">未割当・超過のみ</option>
-          </select>
-        </div>
+          </Select>
+        </Field>
         <button
           className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
           type="submit"
@@ -173,18 +155,9 @@ export default function WorkLogs() {
         {isAdmin && targetMember.id !== currentMemberId ? (
           <input name="memberId" type="hidden" value={targetMember.id} />
         ) : null}
-        <div>
-          <label className="text-sm font-medium text-slate-800">
-            実績工数を入力する日付
-          </label>
-          <input
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            defaultValue={today}
-            name="date"
-            type="date"
-            required
-          />
-        </div>
+        <Field label="実績工数を入力する日付">
+          <Input defaultValue={today} name="date" type="date" required />
+        </Field>
         <button
           className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
           type="submit"

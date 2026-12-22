@@ -3,7 +3,8 @@ import type { Route } from "./+types/members.$id";
 
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import {
   activateMember,
@@ -150,12 +151,9 @@ export default function EditMember({ actionData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           {actionData?.error ? (
-            <p
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-              role="alert"
-            >
+            <StatusMessage className="mb-4" tone="danger">
               {actionData.error}
-            </p>
+            </StatusMessage>
           ) : null}
           <p className="mb-4 text-sm text-slate-600">
             氏名・部署・操作権限の変更は、過去の工数レポートにも反映されます。当時の所属を固定するものではなく、記録済みの時間や保存済みの原価単価は変更しません。
@@ -178,15 +176,10 @@ export default function EditMember({ actionData }: Route.ComponentProps) {
               />
             </Field>
             <Field label="操作権限">
-              <select
-                className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                defaultValue={member.role}
-                name="role"
-                required
-              >
+              <Select defaultValue={member.role} name="role" required>
                 <option value="member">メンバー</option>
                 <option value="admin">管理者</option>
-              </select>
+              </Select>
             </Field>
             <Field label="部署">
               <Input

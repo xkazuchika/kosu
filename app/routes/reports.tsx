@@ -5,6 +5,7 @@ import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
+import { Field, Input, Select } from "~/components/ui/form";
 import { createDatabaseConnection } from "~/db/client";
 import { listEffortReportRows } from "~/db/repositories/effort-allocations";
 import {
@@ -224,32 +225,18 @@ export default function Reports() {
             className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
             method="get"
           >
-            <div>
-              <label
-                htmlFor="report-month"
-                className="text-sm font-medium text-slate-800"
-              >
-                月
-              </label>
-              <input
+            <Field label="月">
+              <Input
                 id="report-month"
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 defaultValue={data.month}
                 name="month"
                 type="month"
               />
-            </div>
+            </Field>
             {data.isAdmin ? (
-              <div>
-                <label
-                  htmlFor="report-member"
-                  className="text-sm font-medium text-slate-800"
-                >
-                  メンバー
-                </label>
-                <select
+              <Field label="メンバー">
+                <Select
                   id="report-member"
-                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                   defaultValue={data.memberId}
                   name="memberId"
                 >
@@ -260,56 +247,31 @@ export default function Reports() {
                       {m.isActive ? "" : "（無効）"}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             ) : null}
             {data.isAdmin ? (
-              <div>
-                <label
-                  htmlFor="report-department"
-                  className="text-sm font-medium text-slate-800"
-                >
-                  部署
-                </label>
-                <input
+              <Field label="部署">
+                <Input
                   id="report-department"
-                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   defaultValue={data.departmentName}
                   name="departmentName"
                   type="text"
                 />
-              </div>
+              </Field>
             ) : null}
             {data.isAdmin ? (
-              <div>
-                <label
-                  htmlFor="report-role"
-                  className="text-sm font-medium text-slate-800"
-                >
-                  操作権限
-                </label>
-                <select
-                  id="report-role"
-                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                  defaultValue={data.role}
-                  name="role"
-                >
+              <Field label="操作権限">
+                <Select id="report-role" defaultValue={data.role} name="role">
                   <option value="">すべて</option>
                   <option value="admin">管理者</option>
                   <option value="member">メンバー</option>
-                </select>
-              </div>
+                </Select>
+              </Field>
             ) : null}
-            <div>
-              <label
-                htmlFor="report-project"
-                className="text-sm font-medium text-slate-800"
-              >
-                案件
-              </label>
-              <select
+            <Field label="案件">
+              <Select
                 id="report-project"
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                 defaultValue={data.projectId}
                 name="projectId"
               >
@@ -329,18 +291,11 @@ export default function Reports() {
                       ))}
                   </optgroup>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="report-type"
-                className="text-sm font-medium text-slate-800"
-              >
-                種別
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field label="種別">
+              <Select
                 id="report-type"
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                 defaultValue={data.projectType}
                 name="projectType"
               >
@@ -350,8 +305,8 @@ export default function Reports() {
                     {label}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
             <div className="flex items-end">
               <Button className="w-full" type="submit" variant="primary">
                 適用

@@ -5,7 +5,9 @@ import { MonthlyCloseStatusBadge } from "~/components/monthly-close-status";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/form";
+import { Field, Input, Select } from "~/components/ui/form";
+import { StatusMessage } from "~/components/ui/status-message";
+import { Metric } from "~/components/ui/metric";
 import { createDatabaseConnection } from "~/db/client";
 import { listProjects } from "~/db/repositories/projects";
 import { resolveMonth } from "~/lib/time";
@@ -91,9 +93,9 @@ export default function ProjectFinancialReview() {
       </div>
 
       {closeStatus === "approved" ? (
-        <p className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">
+        <StatusMessage role="note" tone="info">
           この月は承認済みです。案件名、基準額、当月・月末累計原価は承認時のスナップショットを表示しています。
-        </p>
+        </StatusMessage>
       ) : null}
 
       <Card>
@@ -105,30 +107,19 @@ export default function ProjectFinancialReview() {
             className="flex flex-col gap-4 sm:flex-row sm:items-end"
             method="get"
           >
-            <div>
-              <label className="text-sm font-medium text-slate-800">月</label>
-              <Input
-                className="mt-1"
-                defaultValue={month}
-                name="month"
-                type="month"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-800">案件</label>
-              <select
-                className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-                defaultValue={projectId}
-                name="projectId"
-              >
+            <Field label="月">
+              <Input defaultValue={month} name="month" type="month" />
+            </Field>
+            <Field label="案件">
+              <Select defaultValue={projectId} name="projectId">
                 <option value="">すべての案件</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.code} {project.name}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
             <Button type="submit" variant="primary">
               表示
             </Button>
@@ -211,18 +202,22 @@ function ProjectSection({
                 <CardContent className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Metric
+                      size="sm"
                       label={`${month} 予定人件費`}
                       value={formatYen(row.monthlyPlanned.knownCost)}
                     />
                     <Metric
+                      size="sm"
                       label={`${month} 実績人件費`}
                       value={formatYen(row.monthlyActual.knownCost)}
                     />
                     <Metric
+                      size="sm"
                       label="累計実績人件費"
                       value={formatYen(row.cumulativeActual.knownCost)}
                     />
                     <Metric
+                      size="sm"
                       label="人件費予算"
                       value={
                         row.laborCostBudgetAmount === null
@@ -235,14 +230,14 @@ function ProjectSection({
                   {row.monthlyPlanned.missingCostRows > 0 ||
                   row.monthlyActual.missingCostRows > 0 ||
                   row.cumulativeActual.missingCostRows > 0 ? (
-                    <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                    <StatusMessage role="note" tone="warning">
                       原価未設定: 予定 {row.monthlyPlanned.missingCostHours}h /{" "}
                       {row.monthlyPlanned.missingCostRows}件、当月実績{" "}
                       {row.monthlyActual.missingCostHours}h /{" "}
                       {row.monthlyActual.missingCostRows}件、累計実績{" "}
                       {row.cumulativeActual.missingCostHours}h /{" "}
                       {row.cumulativeActual.missingCostRows}件
-                    </p>
+                    </StatusMessage>
                   ) : null}
 
                   {row.project.isArchived ? (
@@ -309,15 +304,6 @@ function ProjectSection({
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <p className="text-xs font-semibold text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-semibold text-slate-950">{value}</p>
-    </div>
-  );
-}
-
 function FinancialMetric({
   label,
   rate,
@@ -330,11 +316,12 @@ function FinancialMetric({
   value: number | null;
 }) {
   if (value === null) {
-    return <Metric label={label} value="原価未設定あり / 未設定" />;
+    return <Metric size="sm" label={label} value="原価未設定あり / 未設定" />;
   }
 
   return (
     <Metric
+      size="sm"
       label={`${label}${rate === null ? "" : `（${rateLabel} ${formatRate(rate)}）`}`}
       value={formatYen(value)}
     />
