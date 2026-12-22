@@ -4,6 +4,7 @@ import {
   BarChart3,
   Banknote,
   CalendarClock,
+  CalendarRange,
   ChartNoAxesCombined,
   ClipboardList,
   FolderKanban,
@@ -74,6 +75,11 @@ const memberNavigation: NavigationSection[] = [
         label: "予定工数対実績工数",
       },
       {
+        href: "/reports/daily-planned-vs-actual",
+        icon: CalendarRange,
+        label: "日別予定工数対実績工数",
+      },
+      {
         href: "/reports",
         icon: ChartNoAxesCombined,
         label: "工数実績レポート",
@@ -128,6 +134,11 @@ const administratorNavigation: NavigationSection[] = [
         href: "/reports/planned-vs-actual",
         icon: BarChart3,
         label: "予定工数対実績工数",
+      },
+      {
+        href: "/reports/daily-planned-vs-actual",
+        icon: CalendarRange,
+        label: "日別予定工数対実績工数",
       },
       {
         href: "/reports",

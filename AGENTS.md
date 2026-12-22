@@ -33,7 +33,7 @@ Application code lives in `app/`: route modules in `routes/`, shared UI in `comp
 - `npm run test:install` runs the installation smoke test that CI also runs on Windows.
 - `npm run lint` checks ESLint; `npm run typecheck` generates route types and checks TypeScript.
 - `npm run db:generate` creates migration files after schema changes; `npm run db:migrate` applies them and runs the foreign-key check (`npm run db:check`).
-- `npm run db:seed:demo` loads demo data: plans for the current month and weekday actuals up to yesterday. It is idempotent and refuses to run in production. Accounts are `admin@example.com` and `member@example.com`, both with password `password123`.
+- `npm run db:seed:demo` loads demo data: monthly and daily plans for the current month and weekday actuals up to yesterday. It is idempotent and refuses to run in production. Accounts are `admin@example.com` and `member@example.com`, both with password `password123`.
 
 ## Coding Style & Naming Conventions
 

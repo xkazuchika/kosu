@@ -5,6 +5,10 @@ import { and, eq } from "drizzle-orm";
 import { createDatabaseConnection, runMigrations } from "../app/db/client";
 import { resolveDatabaseConfig } from "../app/db/config";
 import {
+  findDailyAllocationPlan,
+  upsertDailyAllocationPlan,
+} from "../app/db/repositories/daily-allocation-plans";
+import {
   createDailyWorkLog,
   findDailyWorkLogByMemberAndDate,
 } from "../app/db/repositories/daily-work-logs";
@@ -113,12 +117,17 @@ async function seed() {
   const month = getCalendarMonth(now, timeZone);
   const today = getCalendarDate(now, timeZone);
 
-  // 担当者ごとの案件別の月次予定と、平日1日あたりの実績の配分（5日周期）。
+  // 担当者ごとの案件別の月次予定、平日1日あたりの予定と実績の配分（5日周期）。
   const people = [
     {
       person: member,
       capacityHours: 160,
       plans: { WEBSITE: 80, CONSULT: 40, INTERNAL: 24 },
+      dailyPlan: {
+        WEBSITE: [4, 4, 5, 4, 4],
+        CONSULT: [3, 3, 2, 2, 3],
+        INTERNAL: [1, 1, 1, 1, 1],
+      },
       daily: {
         WEBSITE: [5, 4, 6, 5, 3],
         CONSULT: [2, 3, 1, 2, 4],
@@ -129,6 +138,11 @@ async function seed() {
       person: admin,
       capacityHours: 160,
       plans: { WEBSITE: 24, CONSULT: 64, INTERNAL: 40 },
+      dailyPlan: {
+        WEBSITE: [1, 1, 2, 1, 1],
+        CONSULT: [4, 4, 4, 4, 4],
+        INTERNAL: [3, 3, 3, 3, 3],
+      },
       daily: {
         WEBSITE: [1, 2, 1, 0, 2],
         CONSULT: [4, 3, 5, 5, 3],
@@ -204,10 +218,31 @@ async function seed() {
     }
   }
 
+  const weekdays = listMonthDates(month).filter((date) => !isWeekendDate(date));
+
+  // 日別予定は月末までの平日に入れる。実績とは案件の配分と、一部の日の合計が違う。
+  for (const { person, dailyPlan } of people) {
+    for (const [index, planDate] of weekdays.entries()) {
+      for (const { code } of projectDefinitions) {
+        const project = projectsByCode.get(code);
+        if (
+          !project ||
+          findDailyAllocationPlan(db, person.id, planDate, project.id)
+        )
+          continue;
+
+        upsertDailyAllocationPlan(db, {
+          memberId: person.id,
+          projectId: project.id,
+          planDate,
+          plannedHours: dailyPlan[code][index % 5],
+        });
+      }
+    }
+  }
+
   // 月初から昨日までの平日に実績を入れる。今日は未入力のまま残す。
-  const pastWeekdays = listMonthDates(month).filter(
-    (date) => date < today && !isWeekendDate(date),
-  );
+  const pastWeekdays = weekdays.filter((date) => date < today);
   // 直近から2番目の平日は、総稼働に対して0.5hを未割当のままにして警告の例を作る。
   const unbalancedDate = pastWeekdays.at(-2);
 

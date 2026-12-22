@@ -36,6 +36,10 @@ export default [
     route("reports/export", "routes/reports.export.ts"),
     route("reports/planned-vs-actual", "routes/reports.planned-vs-actual.tsx"),
     route(
+      "reports/daily-planned-vs-actual",
+      "routes/reports.daily-planned-vs-actual.tsx",
+    ),
+    route(
       "reports/project-financials",
       "routes/reports.project-financials.tsx",
     ),

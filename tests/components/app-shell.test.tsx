@@ -99,6 +99,34 @@ test("administrator navigation shows management links", () => {
   ).toBeInTheDocument();
 });
 
+test.each(["member", "admin"] as const)(
+  "%s navigation marks only the open planned-versus-actual report",
+  (role) => {
+    render(
+      <AppShell
+        currentPath="/reports/daily-planned-vs-actual"
+        role={role}
+        userName="田中"
+      >
+        <p>本文</p>
+      </AppShell>,
+    );
+
+    const current = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    // サイドバーとモバイルメニューに1つずつ。
+    expect(current.map((link) => link.textContent)).toEqual([
+      "日別予定工数対実績工数",
+      "日別予定工数対実績工数",
+    ]);
+    expect(current[0]).toHaveAttribute(
+      "href",
+      "/reports/daily-planned-vs-actual",
+    );
+  },
+);
+
 test("loading state announces progress", () => {
   render(<LoadingState label="読み込み中" />);
 

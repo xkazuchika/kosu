@@ -1,4 +1,4 @@
-import { Form, useLoaderData } from "react-router";
+import { Form, Link, useLoaderData } from "react-router";
 import { PlanningBalance } from "~/components/planning-balance";
 import { getMonthlyAllocationOverview } from "~/services/monthly-allocation-overview";
 import type { Route } from "./+types/reports.planned-vs-actual";
@@ -182,13 +182,21 @@ export default function PlannedVsActual() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">
             予定工数対実績工数
           </h1>
           <p className="text-sm text-slate-600">
             月次予定工数と実績工数を比較します。日別の総稼働時間は月別総稼働時間入力、案件別の実績工数は日別詳細から集計します。
+          </p>
+          <p className="mt-2 text-sm">
+            <Link
+              className="font-bold text-indigo-700 underline"
+              to={`/reports/daily-planned-vs-actual?month=${data.month}`}
+            >
+              日別の予定と実績を比べる
+            </Link>
           </p>
         </div>
         <MonthlyCloseStatusBadge month={data.month} status={data.closeStatus} />

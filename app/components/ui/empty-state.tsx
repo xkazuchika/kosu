@@ -2,6 +2,8 @@ type EmptyStateProps = {
   actionLabel?: string;
   actionHref?: string;
   description: string;
+  secondaryActionHref?: string;
+  secondaryActionLabel?: string;
   title: string;
 };
 
@@ -9,6 +11,8 @@ export function EmptyState({
   actionHref,
   actionLabel,
   description,
+  secondaryActionHref,
+  secondaryActionLabel,
   title,
 }: EmptyStateProps) {
   return (
@@ -30,6 +34,16 @@ export function EmptyState({
             {actionLabel}
           </p>
         )
+      ) : null}
+      {secondaryActionHref && secondaryActionLabel ? (
+        <p className="mt-4 text-sm">
+          <a
+            className="font-bold text-indigo-700 underline"
+            href={secondaryActionHref}
+          >
+            {secondaryActionLabel}
+          </a>
+        </p>
       ) : null}
     </section>
   );

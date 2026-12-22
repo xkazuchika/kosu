@@ -167,6 +167,31 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
   await page.getByRole("button", { name: "週の実績を保存" }).click();
   await expect(page.getByText(/日分の実績工数を保存しました。/)).toBeVisible();
 
+  await page.goto("/daily-plans?month=2026-08");
+  const planInput = (date: string) =>
+    page
+      .getByRole("row", { name: new RegExp(`^${date}`) })
+      .getByRole("spinbutton");
+  await planInput("08-12").fill("6");
+  await planInput("08-13").fill("4");
+  await page.getByRole("button", { name: "日別予定工数を保存" }).click();
+  await expect(page.getByText(/日別予定工数を保存しました/)).toBeVisible();
+  await page.goto("/reports/planned-vs-actual?month=2026-08");
+  await page.getByRole("link", { name: "日別の予定と実績を比べる" }).click();
+  await expect(page).toHaveURL(/daily-planned-vs-actual\?month=2026-08$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "日別予定工数対実績工数" }),
+  ).toBeVisible();
+  const comparisonRow = (date: string) =>
+    page.getByRole("row", { name: new RegExp(`^${date}`) });
+  await expect(
+    comparisonRow("08-12").getByRole("cell", { name: "+2h", exact: true }),
+  ).toBeVisible();
+  await expect(comparisonRow("08-13").getByText("実績未入力")).toBeVisible();
+  await expect(comparisonRow("08-11").getByText("予定なし")).toBeVisible();
+  await comparisonRow("08-12").getByRole("link").click();
+  await expect(page).toHaveURL(/\/work-logs\/2026-08-12$/);
+
   await page.goto("/period-locks?month=2026-07");
   await expect(
     page.getByRole("heading", { level: 1, name: "月次締め" }),
