@@ -20,6 +20,7 @@ import {
   listActiveProjects,
   type ProjectType,
 } from "~/db/repositories/projects";
+import { isWeekendDate } from "~/lib/time";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import {
   getMonthlyEffortSubmissionState,
@@ -28,16 +29,23 @@ import {
 import { getUnconfirmedPreviousMonth } from "~/services/previous-month-closing";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
+export type MemberLink = {
+  memberId: string;
+  displayName: string;
+  href: string;
+};
+
 type TeamSubmissionStatus = {
   required: number;
   submitted: number;
-  drafts: { memberId: string; displayName: string; href: string }[];
+  drafts: MemberLink[];
 };
 
 export type DashboardData = {
   isAdmin: boolean;
   today: string;
   currentMonth: string;
+  timeZone: string;
   todayInput: {
     hasEntry: boolean;
     totalWorkingHours: number;
@@ -68,15 +76,9 @@ export type DashboardData = {
     total: number;
     withEntry: number;
     withIncompleteAllocation: number;
+    /** 今日の記録がないメンバー。土日は休みが普通なので空にする。 */
+    missing: MemberLink[];
   } | null;
-  memberTodayStatuses:
-    | {
-        memberId: string;
-        displayName: string;
-        hasEntry: boolean;
-        hasIncompleteAllocation: boolean;
-      }[]
-    | null;
   projectSummaries:
     | {
         id: string;
@@ -103,7 +105,7 @@ export function getDashboardData(
   db: KosuDatabase,
   member: { id: string; role: string },
 ): DashboardData {
-  const { today, currentMonth } = getWorkspaceCalendarContext(db);
+  const { today, currentMonth, timeZone } = getWorkspaceCalendarContext(db);
   const isAdmin = member.role === "admin";
 
   const todayLog = findDailyWorkLogByMemberAndDate(db, member.id, today);
@@ -143,6 +145,7 @@ export function getDashboardData(
     isAdmin,
     today,
     currentMonth,
+    timeZone,
     todayInput: {
       hasEntry: todayLog !== undefined,
       totalWorkingHours: todayLog?.totalWorkingHours ?? 0,
@@ -171,7 +174,6 @@ export function getDashboardData(
     previousMonth: getPreviousMonth(db, member.id, isAdmin, currentMonth),
     teamSubmissionStatus: null,
     teamInputStatus: null,
-    memberTodayStatuses: null,
     projectSummaries: null,
     overplannedMembers: null,
   };
@@ -236,17 +238,11 @@ function getTeamData(
 ) {
   const activeMembers = listMembers(db).filter((m) => m.isActive);
 
-  const memberTodayStatuses = activeMembers.map((m) => {
-    const log = findDailyWorkLogByMemberAndDate(db, m.id, today);
-    return {
-      memberId: m.id,
-      displayName: m.displayName,
-      hasEntry: log !== undefined,
-      hasIncompleteAllocation: log
-        ? log.totalWorkingHours !== getAllocatedHours(db, log.id)
-        : false,
-    };
-  });
+  const todayEntries = activeMembers.map((member) => ({
+    member,
+    log: findDailyWorkLogByMemberAndDate(db, member.id, today),
+  }));
+  const membersWithoutEntry = todayEntries.filter(({ log }) => !log);
 
   const monthLogIds = new Set(
     listDailyWorkLogsByMonth(db, currentMonth).map((log) => log.id),
@@ -292,12 +288,19 @@ function getTeamData(
     teamSubmissionStatus: toTeamSubmissionStatus(submissionSummary),
     teamInputStatus: {
       total: activeMembers.length,
-      withEntry: memberTodayStatuses.filter((s) => s.hasEntry).length,
-      withIncompleteAllocation: memberTodayStatuses.filter(
-        (s) => s.hasIncompleteAllocation,
+      withEntry: activeMembers.length - membersWithoutEntry.length,
+      withIncompleteAllocation: todayEntries.filter(
+        ({ log }) =>
+          log && log.totalWorkingHours !== getAllocatedHours(db, log.id),
       ).length,
+      missing: isWeekendDate(today)
+        ? []
+        : membersWithoutEntry.map(({ member }) => ({
+            memberId: member.id,
+            displayName: member.displayName,
+            href: `/work-logs/${today}?memberId=${member.id}`,
+          })),
     },
-    memberTodayStatuses,
     projectSummaries,
     overplannedMembers,
   };

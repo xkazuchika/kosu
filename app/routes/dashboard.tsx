@@ -20,7 +20,7 @@ import { Metric } from "~/components/ui/metric";
 import { StatusMessage } from "~/components/ui/status-message";
 import { WorkflowMap } from "~/components/workflow-map";
 import { createDatabaseConnection } from "~/db/client";
-import { formatSignedHours } from "~/lib/time";
+import { formatSignedHours, formatStoredTimestamp } from "~/lib/time";
 import { requireAuth } from "~/services/auth";
 import { getDashboardData } from "~/services/dashboard";
 
@@ -183,7 +183,10 @@ export default function Dashboard() {
             </p>
             {data.monthlySubmission.submittedAt ? (
               <p className="text-sm text-slate-600">
-                {data.monthlySubmission.submittedAt}
+                {formatStoredTimestamp(
+                  data.monthlySubmission.submittedAt,
+                  data.timeZone,
+                )}
               </p>
             ) : null}
           </SummaryCard>

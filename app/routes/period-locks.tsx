@@ -19,7 +19,12 @@ import {
 } from "~/db/repositories/monthly-cost-closes";
 import { listMembers } from "~/db/repositories/members";
 import { logInfo, logRouteError } from "~/lib/log";
-import { getMonthTiming, isValidMonth, resolveMonth } from "~/lib/time";
+import {
+  formatStoredTimestamp,
+  getMonthTiming,
+  isValidMonth,
+  resolveMonth,
+} from "~/lib/time";
 import { requireAdministrator } from "~/services/auth";
 import { approveMonthlyCostClose } from "~/services/monthly-cost-approval";
 import { getMonthlyCostCompleteness } from "~/services/monthly-cost-completeness";
@@ -40,7 +45,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   try {
     requireAdministrator(db, request);
     const url = new URL(request.url);
-    const { currentMonth, today } = getWorkspaceCalendarContext(db);
+    const { currentMonth, timeZone, today } = getWorkspaceCalendarContext(db);
     const month = resolveMonth(
       url.searchParams.get("month"),
       getUnconfirmedPreviousMonth(db, currentMonth)?.month ?? currentMonth,
@@ -57,6 +62,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
     return {
       month,
       monthTiming: getMonthTiming(month, today),
+      timeZone,
       state,
       completeness,
       periodState: getMonthlyPeriodState(db, month),
@@ -213,6 +219,7 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
   const {
     month,
     monthTiming,
+    timeZone,
     state,
     periodState,
     effortCompleteness,
@@ -342,13 +349,19 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
           {periodState.close?.effortReviewedAt ? (
             <p className="text-sm text-slate-600">
               工数レビュー: {effortReviewer ?? "不明"} ·{" "}
-              {periodState.close.effortReviewedAt}
+              {formatStoredTimestamp(
+                periodState.close.effortReviewedAt,
+                timeZone,
+              )}
             </p>
           ) : null}
           {periodState.close?.effortConfirmedAt ? (
             <p className="text-sm text-slate-600">
               工数確定: {effortConfirmer ?? "不明"} ·{" "}
-              {periodState.close.effortConfirmedAt}
+              {formatStoredTimestamp(
+                periodState.close.effortConfirmedAt,
+                timeZone,
+              )}
             </p>
           ) : null}
           <p className="text-sm text-slate-600">
@@ -409,12 +422,13 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
         {state.close?.enteredReviewAt ? (
           <p className="text-sm text-slate-600">
             原価レビュー: {costReviewer ?? "不明"} ·{" "}
-            {state.close.enteredReviewAt}
+            {formatStoredTimestamp(state.close.enteredReviewAt, timeZone)}
           </p>
         ) : null}
         {state.close?.approvedAt ? (
           <p className="text-sm text-slate-600">
-            原価承認: {costApprover ?? "不明"} · {state.close.approvedAt}
+            原価承認: {costApprover ?? "不明"} ·{" "}
+            {formatStoredTimestamp(state.close.approvedAt, timeZone)}
           </p>
         ) : null}
         <IssueSection
@@ -537,7 +551,7 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
                     {eventLabel(event.eventType)} · {event.actorName}
                   </p>
                   <p className="text-slate-600">
-                    {event.occurredAt}
+                    {formatStoredTimestamp(event.occurredAt, timeZone)}
                     {event.reason ? ` · ${event.reason}` : ""}
                   </p>
                   {event.nextHourlyCostRate !== null ? (

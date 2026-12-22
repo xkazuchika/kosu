@@ -10,7 +10,7 @@ import { SectionHeading, SummaryCard } from "~/components/dashboard-sections";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
 import { projectTypeLabels } from "~/lib/master-labels";
-import type { DashboardData } from "~/services/dashboard";
+import type { DashboardData, MemberLink } from "~/services/dashboard";
 
 export function AdminDashboard({ data }: { data: DashboardData }) {
   return (
@@ -77,27 +77,14 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
         </SummaryCard>
       </div>
 
-      {data.teamSubmissionStatus?.drafts.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>月次工数が下書きのメンバー</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-wrap gap-2">
-              {data.teamSubmissionStatus.drafts.map((entry) => (
-                <li key={entry.memberId}>
-                  <Link
-                    className="text-sm font-medium text-indigo-700 hover:underline"
-                    to={entry.href}
-                  >
-                    {entry.displayName}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      ) : null}
+      <MemberLinksCard
+        members={data.teamInputStatus?.missing}
+        title="今日まだ入力していないメンバー"
+      />
+      <MemberLinksCard
+        members={data.teamSubmissionStatus?.drafts}
+        title="月次工数が下書きのメンバー"
+      />
 
       <Card>
         <CardHeader>
@@ -149,5 +136,37 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
         </CardContent>
       </Card>
     </section>
+  );
+}
+
+function MemberLinksCard({
+  members,
+  title,
+}: {
+  members: MemberLink[] | undefined;
+  title: string;
+}) {
+  if (!members?.length) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
+          {members.map((member) => (
+            <li key={member.memberId}>
+              <Link
+                className="text-sm font-medium text-indigo-700 hover:underline"
+                to={member.href}
+              >
+                {member.displayName}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

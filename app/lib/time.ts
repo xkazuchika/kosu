@@ -162,3 +162,16 @@ export function getMonthTiming(month: string, today: string) {
 export function parseStoredTimestamp(value: string) {
   return new Date(value.includes(" ") ? `${value.replace(" ", "T")}Z` : value);
 }
+
+/** DB に保存した日時を、指定したタイムゾーンの「2026-12-18 08:00」の形にする。 */
+export function formatStoredTimestamp(value: string, timeZone: string) {
+  const timestamp = parseStoredTimestamp(value);
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(timestamp);
+
+  return `${getCalendarDate(timestamp, timeZone)} ${time}`;
+}

@@ -31,6 +31,7 @@ import {
 } from "~/db/repositories/members";
 import {
   formatSignedHours,
+  formatStoredTimestamp,
   getMonthTiming,
   getWeekdayLabel,
   isSaturdayDate,
@@ -62,7 +63,7 @@ export const loader = async ({ request }: { request: Request }) => {
     const currentMember = requireAuth(db, request);
 
     const url = new URL(request.url);
-    const { currentMonth, today } = getWorkspaceCalendarContext(db);
+    const { currentMonth, timeZone, today } = getWorkspaceCalendarContext(db);
     const month = resolveMonth(url.searchParams.get("month"), currentMonth);
     const requestedMemberId = url.searchParams.get("memberId");
     const isAdmin = currentMember.role === "admin";
@@ -153,6 +154,7 @@ export const loader = async ({ request }: { request: Request }) => {
         ),
       },
       targetMember: withoutMemberFinancials(targetMember),
+      timeZone,
     };
   } finally {
     sqlite.close();
@@ -343,6 +345,7 @@ export default function WorkLogMonth() {
     rows,
     submission,
     targetMember,
+    timeZone,
   } = useLoaderData<typeof loader>();
   const actionData = useActionData() as
     { error?: string; unbalancedDates?: string[] } | undefined;
@@ -423,7 +426,8 @@ export default function WorkLogMonth() {
               ) : null}
               {submission.submittedAt ? (
                 <p>
-                  提出: {submission.submittedAt} ·{" "}
+                  提出:{" "}
+                  {formatStoredTimestamp(submission.submittedAt, timeZone)} ·{" "}
                   {submission.submittedByName ??
                     (submission.isLegacyMigration
                       ? "移行時のシステム登録"
@@ -432,7 +436,8 @@ export default function WorkLogMonth() {
               ) : null}
               {submission.invalidatedAt ? (
                 <p>
-                  最終差し戻し: {submission.invalidatedAt} ·{" "}
+                  最終差し戻し:{" "}
+                  {formatStoredTimestamp(submission.invalidatedAt, timeZone)} ·{" "}
                   {submission.invalidatedByName ?? "不明"}
                 </p>
               ) : null}

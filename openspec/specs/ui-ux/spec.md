@@ -454,6 +454,15 @@ The system SHALL explain errors in Japanese with a next step instead of showing 
 - **THEN** the system states in Japanese that the request could not be completed, suggests retrying later or contacting an administrator, and links to the landing page
 - **AND** the page does not display internal error details
 
+### Requirement: Recorded times use the workspace time zone
+
+The system SHALL display recorded submission, return, closing, approval, and history times in the workspace time zone, to the minute.
+
+#### Scenario: Recorded time crosses midnight
+
+- **WHEN** a month was submitted at 15:05 UTC and the workspace time zone is Asia/Tokyo
+- **THEN** the system shows the submission time as 00:05 on the following calendar date
+
 ## Future Scope (v0.3+)
 
 - UI patterns for financial reporting and profitability analysis are outside the v0.2 public scope.

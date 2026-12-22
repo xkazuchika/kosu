@@ -2,6 +2,7 @@ import { test, expect } from "vitest";
 
 import {
   addCalendarDays,
+  formatStoredTimestamp,
   formatSignedHours,
   getCalendarDate,
   getCalendarMonth,
@@ -129,4 +130,13 @@ test("stored timestamps are read as UTC in both formats", () => {
     expected,
   );
   expect(parseStoredTimestamp(expected).toISOString()).toBe(expected);
+});
+
+test("stored timestamps are shown in the given time zone", () => {
+  expect(formatStoredTimestamp("2026-12-17 15:05:00", "Asia/Tokyo")).toBe(
+    "2026-12-18 00:05",
+  );
+  expect(formatStoredTimestamp("2026-12-17T23:00:00.000Z", "UTC")).toBe(
+    "2026-12-17 23:00",
+  );
 });

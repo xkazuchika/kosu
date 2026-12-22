@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createDatabaseConnection } from "../../app/db/client";
 import { createDailyWorkLog } from "../../app/db/repositories/daily-work-logs";
 import { createMember } from "../../app/db/repositories/members";
-import { members } from "../../app/db/schema";
+import { members, workspaceSettings } from "../../app/db/schema";
 import { loader as dashboardLoader } from "../../app/routes/dashboard";
 import {
   action as periodLocksAction,
@@ -106,6 +106,58 @@ function post(
     context: buildContext(),
   });
 }
+
+describe("members without an entry today", () => {
+  test("administrator sees who has not entered today with a link to that day", async () => {
+    // 東京では 2026-12-23（水）の朝。UTC ではまだ前日。
+    const { colleague, cookie, user } = await setup("2026-12-22T22:00:00Z");
+    withDb((db) => {
+      db.update(workspaceSettings).set({ defaultTimezone: "Asia/Tokyo" }).run();
+      createDailyWorkLog(db, {
+        memberId: user.id,
+        workDate: "2026-12-23",
+        totalWorkingHours: 8,
+      });
+      createMember(db, {
+        displayName: "退職者",
+        email: "inactive@example.com",
+        passwordHash: "unused",
+        isActive: false,
+      });
+    });
+
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      timeZone: "Asia/Tokyo",
+      teamInputStatus: {
+        total: 2,
+        withEntry: 1,
+        missing: [
+          {
+            memberId: colleague.id,
+            displayName: "同僚",
+            href: `/work-logs/2026-12-23?memberId=${colleague.id}`,
+          },
+        ],
+      },
+    });
+  });
+
+  test("nobody is listed on a weekend", async () => {
+    const { cookie } = await setup("2026-12-26T03:00:00Z");
+
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      teamInputStatus: { total: 2, withEntry: 0, missing: [] },
+    });
+  });
+
+  test("member does not receive the team's input status", async () => {
+    const { cookie } = await setup("2026-12-23T03:00:00Z", "member");
+
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      teamInputStatus: null,
+    });
+  });
+});
 
 describe("previous month reminder", () => {
   test("administrator keeps seeing the previous month until it is confirmed", async () => {
