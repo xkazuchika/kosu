@@ -11,6 +11,7 @@ import {
   listActiveProjects,
   withoutProjectFinancials,
 } from "~/db/repositories/projects";
+import { projectTypeLabels } from "~/lib/master-labels";
 import { requireAuth } from "~/services/auth";
 import {
   createValidatedProjectAssignment,
@@ -97,7 +98,7 @@ export default function SelfAssign({ actionData }: Route.ComponentProps) {
             rows={availableProjects.map((project) => [
               project.code,
               project.name,
-              project.projectType,
+              projectTypeLabels[project.projectType],
               <Form key={project.id} method="post">
                 <input name="projectId" type="hidden" value={project.id} />
                 <Button type="submit" variant="primary">

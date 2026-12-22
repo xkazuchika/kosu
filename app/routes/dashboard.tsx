@@ -36,7 +36,9 @@ import { listActiveAssignmentsByMember } from "~/db/repositories/project-assignm
 import {
   findProjectById,
   listActiveProjects,
+  type ProjectType,
 } from "~/db/repositories/projects";
+import { projectTypeLabels } from "~/lib/master-labels";
 import { formatSignedHours } from "~/lib/time";
 import { requireAuth } from "~/services/auth";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
@@ -92,7 +94,7 @@ type DashboardLoaderData = {
         id: string;
         name: string;
         code: string;
-        projectType: string;
+        projectType: ProjectType;
         plannedHours: number;
         actualHours: number;
       }[]
@@ -682,7 +684,9 @@ function AdminDashboard({ data }: { data: DashboardLoaderData }) {
                           {project.code} {project.name}
                         </Link>
                       </td>
-                      <td className="py-2 pr-4">{project.projectType}</td>
+                      <td className="py-2 pr-4">
+                        {projectTypeLabels[project.projectType]}
+                      </td>
                       <td className="py-2 pr-4 text-right">
                         {project.plannedHours}h
                       </td>

@@ -10,6 +10,7 @@ import { StatusMessage } from "~/components/ui/status-message";
 import { Metric } from "~/components/ui/metric";
 import { createDatabaseConnection } from "~/db/client";
 import { listProjects } from "~/db/repositories/projects";
+import { projectTypeLabels } from "~/lib/master-labels";
 import { resolveMonth } from "~/lib/time";
 import { requireAdministrator } from "~/services/auth";
 import { getMonthlyCostCloseState } from "~/services/monthly-cost-close";
@@ -184,7 +185,7 @@ function ProjectSection({
                         {row.project.code} {row.project.name}
                       </CardTitle>
                       <p className="mt-1 text-sm text-slate-600">
-                        {row.project.projectType}
+                        {projectTypeLabels[row.project.projectType]}
                       </p>
                     </div>
                     <div className="flex gap-2">
