@@ -25,7 +25,6 @@ import {
   isSaturdayDate,
   isSundayDate,
   isValidCalendarDate,
-  isValidDailyHours,
 } from "~/lib/time";
 import { requireAuth, resolveTargetMember } from "~/services/auth";
 import {
@@ -34,11 +33,6 @@ import {
   saveDailyEffortEntry,
 } from "~/services/daily-effort-entry";
 import { getDailyEffortOptions } from "~/services/daily-effort-options";
-import {
-  copyPreviousDayEffort,
-  deleteDailyAllocation,
-  saveTotalWorkingHours,
-} from "~/services/daily-effort-updates";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { requireUnlockedMonth } from "~/services/period-lock";
 import { getMemberProjectEffortContext } from "~/services/project-effort";
@@ -127,49 +121,8 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
     if (!isValidCalendarDate(workDate)) {
       throw new Response("Bad Request", { status: 400 });
     }
-    const target = {
-      actorMemberId: currentMember.id,
-      memberId: targetMemberId,
-      workDate,
-    };
     const formData = await request.formData();
-    const deleteAllocationId = String(
-      formData.get("deleteAllocationId") ?? "",
-    ).trim();
     const intent = String(formData.get("intent") ?? "").trim();
-
-    if (deleteAllocationId) {
-      if (
-        !deleteDailyAllocation(db, {
-          ...target,
-          allocationId: deleteAllocationId,
-        })
-      ) {
-        throw new Response("Not found", { status: 404 });
-      }
-
-      return { success: "実績工数を 1 件削除しました。" };
-    }
-
-    if (intent === "saveWorkLog") {
-      const totalWorkingHours = Number(
-        String(formData.get("totalWorkingHours") ?? "").trim(),
-      );
-
-      if (!isValidDailyHours(totalWorkingHours)) {
-        return {
-          error: "総稼働時間は 0.25h 単位の正の値で、24h 以下にしてください。",
-        };
-      }
-
-      saveTotalWorkingHours(db, { ...target, totalWorkingHours });
-
-      return { success: "総稼働時間を保存しました。" };
-    }
-
-    if (intent === "copyPrevious") {
-      return copyPreviousDayEffort(db, target);
-    }
 
     if (intent === "draftPlan" || intent === "draftRecent") {
       requireUnlockedMonth(db, workDate.slice(0, 7));
@@ -206,7 +159,9 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
       const draft = readDailyEffortDraft(formData);
       try {
         const result = saveDailyEffortEntry(db, {
-          ...target,
+          actorMemberId: currentMember.id,
+          memberId: targetMemberId,
+          workDate,
           totalWorkingHours: Number(draft.totalWorkingHours),
           rows: draft.rows
             .filter((row) => row.projectId || row.allocatedHours)

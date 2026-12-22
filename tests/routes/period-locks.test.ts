@@ -106,7 +106,7 @@ describe("monthly cost close route", () => {
         workDate: "2026-07-10",
         totalWorkingHours: 8,
       });
-      const allocation = createEffortAllocation(db, {
+      createEffortAllocation(db, {
         dailyWorkLogId: log.id,
         memberId: admin.id,
         projectId: project.id,
@@ -143,7 +143,9 @@ describe("monthly cost close route", () => {
         ).rejects.toMatchObject({ status: 423 });
       }
       const form = new FormData();
-      form.set("deleteAllocationId", allocation.id);
+      // 既存の配賦を送らない保存は、その配賦の削除になる。
+      form.set("intent", "saveDay");
+      form.set("totalWorkingHours", "8");
       await expect(
         (workLogAction as unknown as RouteActionHandler)({
           request: buildRequest(form, cookie),

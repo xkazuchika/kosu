@@ -468,59 +468,6 @@ The system SHALL show how total working hours compare with allocated hours and S
 - **WHEN** allocated hours equal total working hours
 - **THEN** the system shows that the day is fully allocated
 
-### Requirement: Total working hours only save
-
-The system SHALL let members record total working hours for a work date without changing its allocation rows.
-
-#### Scenario: Member records only total working hours
-
-- **WHEN** a member submits the total-working-hours control for a work date
-- **THEN** the system creates or updates the daily work log and leaves every allocation row unchanged
-
-#### Scenario: Total working hours is invalid
-
-- **WHEN** a member submits total working hours that are zero, negative, or not a 0.25 hour increment
-- **THEN** the system rejects the submission and shows a validation error
-
-#### Scenario: Work date has no work log yet
-
-- **WHEN** a member submits total working hours for a work date that has no work log
-- **THEN** the system creates the work log with no allocations
-
-#### Scenario: Protected month is respected
-
-- **WHEN** a member submits total working hours for an in-review or approved month
-- **THEN** the system rejects the submission
-
-### Requirement: Copy previous day effort
-
-The system SHALL let members copy a previous day's total working hours and allocation rows into the current work date.
-
-#### Scenario: Member copies the previous day
-
-- **WHEN** a member requests a copy from the previous day and the current work date has no allocations
-- **THEN** the system creates the daily work log and allocation rows matching the previous day's projects, tasks, hours, and notes
-
-#### Scenario: Copy is refused when the day already has allocations
-
-- **WHEN** a member requests a copy from the previous day and the current work date already has one or more allocations
-- **THEN** the system refuses the copy, changes nothing, and reports that allocations already exist
-
-#### Scenario: Previous day has no effort
-
-- **WHEN** a member requests a copy from a previous day that has no work log or no allocations
-- **THEN** the system reports that there is nothing to copy and changes nothing
-
-#### Scenario: Unusable rows are skipped with a warning
-
-- **WHEN** a member requests a copy from the previous day and some of its rows reference an archived or unassigned project
-- **THEN** the system copies the usable rows, skips the rest, and reports how many rows were copied and which projects were skipped
-
-#### Scenario: No usable row can be copied
-
-- **WHEN** a member requests a copy from the previous day and none of its rows can be copied
-- **THEN** the system changes nothing and reports that there is nothing to copy
-
 ### Requirement: Daily entry save feedback
 
 The system SHALL confirm a successful daily entry save with the number of saved allocation rows.
@@ -712,7 +659,7 @@ The system SHALL allow a member/date combination cleared through zero-hour month
 
 #### Scenario: Cleared day is entered again from daily entry
 
-- **WHEN** a user clears a day and later saves a valid unified daily entry or total-working-hours-only entry for the same member and date
+- **WHEN** a user clears a day and later saves a valid unified daily entry for the same member and date
 - **THEN** the system stores the new active state without a uniqueness error and without restoring deleted allocations
 
 #### Scenario: Re-entry remains atomic
@@ -726,7 +673,7 @@ The system SHALL return the target member/month submission to draft in the same 
 
 #### Scenario: Daily effort write invalidates submission
 
-- **WHEN** a daily unified save, total-hours save, allocation deletion, or previous-day copy succeeds for a submitted member/month
+- **WHEN** a daily unified save, including one that removes allocation rows, succeeds for a submitted member/month
 - **THEN** the target member/month becomes draft atomically with the effort change
 
 #### Scenario: Weekly or monthly bulk write invalidates submission
