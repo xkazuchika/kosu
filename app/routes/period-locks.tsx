@@ -283,7 +283,12 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
 
           <h2 className="text-lg font-semibold">工数の確認・確定</h2>
           {periodState.effortStatus === "open" ? (
-            <Form className="space-y-3" key={month} action={`/period-locks?month=${month}`} method="post">
+            <Form
+              className="space-y-3"
+              key={month}
+              action={`/period-locks?month=${month}`}
+              method="post"
+            >
               <input name="month" type="hidden" value={month} />
               {monthTiming === "future" ? (
                 <p className="text-sm text-slate-600">
@@ -493,7 +498,8 @@ export default function MonthlyCostClose({ actionData }: Route.ComponentProps) {
             </p>
             <Form
               className="flex flex-col gap-3 sm:flex-row sm:items-end"
-              action={`/period-locks?month=${month}`} method="post"
+              action={`/period-locks?month=${month}`}
+              method="post"
             >
               <input name="month" type="hidden" value={month} />
               <div className="min-w-0 flex-1">
@@ -606,7 +612,8 @@ function IssueSection({
                 {state === "open" && issue.correction ? (
                   <Form
                     className="mt-3 grid gap-2 sm:grid-cols-[10rem_1fr_auto]"
-                    action={`/period-locks?month=${month}`} method="post"
+                    action={`/period-locks?month=${month}`}
+                    method="post"
                   >
                     <input name="month" type="hidden" value={month} />
                     <input
