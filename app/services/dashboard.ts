@@ -22,6 +22,7 @@ import {
 } from "~/db/repositories/projects";
 import { isWeekendDate } from "~/lib/time";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
+import { getEffortStartDate } from "~/services/monthly-effort-requirements";
 import {
   getMonthlyEffortSubmissionState,
   getMonthlyEffortSubmissionSummary,
@@ -195,7 +196,7 @@ export function getDashboardData(
 
   return {
     ...base,
-    ...getTeamData(db, today, currentMonth, submissionSummary),
+    ...getTeamData(db, today, timeZone, currentMonth, submissionSummary),
   };
 }
 
@@ -247,15 +248,20 @@ function toTeamSubmissionStatus(
 function getTeamData(
   db: KosuDatabase,
   today: string,
+  timeZone: string,
   currentMonth: string,
   submissionSummary: ReturnType<typeof getMonthlyEffortSubmissionSummary>,
 ) {
   const activeMembers = listMembers(db).filter((m) => m.isActive);
 
-  const todayEntries = activeMembers.map((member) => ({
-    member,
-    log: findDailyWorkLogByMemberAndDate(db, member.id, today),
-  }));
+  const todayEntries = activeMembers
+    .map((member) => ({
+      member,
+      log: findDailyWorkLogByMemberAndDate(db, member.id, today),
+    }))
+    .filter(
+      ({ log, member }) => log || getEffortStartDate(member, timeZone) <= today,
+    );
   const membersWithoutEntry = todayEntries.filter(({ log }) => !log);
 
   const monthLogIds = new Set(
@@ -301,8 +307,8 @@ function getTeamData(
   return {
     teamSubmissionStatus: toTeamSubmissionStatus(submissionSummary),
     teamInputStatus: {
-      total: activeMembers.length,
-      withEntry: activeMembers.length - membersWithoutEntry.length,
+      total: todayEntries.length,
+      withEntry: todayEntries.length - membersWithoutEntry.length,
       withIncompleteAllocation: todayEntries.filter(
         ({ log }) =>
           log && log.totalWorkingHours !== getAllocatedHours(db, log.id),

@@ -10,6 +10,8 @@ import { createMember } from "~/db/repositories/members";
 import { requireAdministrator } from "~/services/auth";
 import { parseOptionalHourlyCostRate } from "~/lib/currency";
 import { logRouteError } from "~/lib/log";
+import { isValidCalendarDate } from "~/lib/time";
+import { findProtectedMonthAddedByStartDate } from "~/services/monthly-effort-requirements";
 import { hashPassword } from "~/lib/password";
 
 export const action = async ({ request }: Route.ActionArgs) => {
@@ -27,6 +29,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
     const hourlyCostRate = parseOptionalHourlyCostRate(
       formData.get("hourlyCostRate"),
     );
+    const startDate = String(formData.get("startDate") ?? "").trim() || null;
     const password = String(formData.get("password") ?? "");
 
     if (!displayName || !email || !password || password.length < 8) {
@@ -41,6 +44,19 @@ export const action = async ({ request }: Route.ActionArgs) => {
       return { error: "時間あたり原価は 0 以上の整数で入力してください。" };
     }
 
+    if (startDate && !isValidCalendarDate(startDate)) {
+      return { error: "利用開始日は実在する日付で入力してください。" };
+    }
+
+    const protectedMonth = findProtectedMonthAddedByStartDate(db, {
+      startDate,
+    });
+    if (protectedMonth) {
+      return {
+        error: `${protectedMonth} は締めが始まっているため、その月より前を利用開始日にできません。先に月次締めを再オープンするか、翌月以降の日付にしてください。`,
+      };
+    }
+
     const passwordHash = await hashPassword(password);
 
     createMember(db, {
@@ -50,6 +66,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
       role,
       departmentName,
       hourlyCostRate,
+      startDate,
     });
 
     return redirect("/members");
@@ -96,6 +113,12 @@ export default function NewMember({ actionData }: Route.ComponentProps) {
             </Field>
             <Field label="部署">
               <Input name="departmentName" />
+            </Field>
+            <Field
+              label="利用開始日"
+              help="工数の入力と提出を始める日。空欄なら登録日です"
+            >
+              <Input name="startDate" type="date" />
             </Field>
             <Field label="時間あたり原価（円）" help="管理者のみ表示されます">
               <Input name="hourlyCostRate" type="number" min={0} step={1} />

@@ -195,7 +195,13 @@ export function AppShell({
               <Brand />
             </div>
             <div className="flex items-center gap-3">
-              <p className="text-sm font-bold text-slate-800">{userName}</p>
+              <a
+                className="text-sm font-bold text-slate-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                href="/profile"
+                title="プロフィールを開く"
+              >
+                {userName}
+              </a>
               <form action="/logout" method="post">
                 <button
                   className="rounded-sm border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700 hover:border-slate-500 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"

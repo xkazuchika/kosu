@@ -1,0 +1,1 @@
+ALTER TABLE `members` ADD `start_date` text;

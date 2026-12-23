@@ -247,9 +247,9 @@ try {
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL(/\/login$/);
-  async function login() {
+  async function login(password = "install-smoke-password") {
     await page.getByLabel("メールアドレス").fill("install-smoke@example.com");
-    await page.getByLabel("パスワード").fill("install-smoke-password");
+    await page.getByLabel("パスワード").fill(password);
     await page.getByRole("button", { name: "ログイン", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
   }
@@ -301,6 +301,21 @@ try {
       `KOSU_DATA_DIR=${JSON.stringify(restored.replaceAll("\\", "/"))}`,
     ),
   );
+  const reset = spawnSync(
+    process.execPath,
+    [
+      cli,
+      "reset-password",
+      "--config",
+      restoreConfig,
+      "--email",
+      "install-smoke@example.com",
+    ],
+    { cwd: root, env: cleanEnv, encoding: "utf8" },
+  );
+  assert.equal(reset.status, 0, reset.stderr);
+  const temporaryPassword = /仮パスワード: (\S+)/.exec(reset.stdout)?.[1];
+  assert.ok(temporaryPassword);
   active = track(publicEntry(root, "start", ["--config", restoreConfig]));
   const restoreDeadline = Date.now() + 45_000;
   while (
@@ -312,7 +327,7 @@ try {
   assert.ok(active.output.includes("起動を確認しました:"), active.output);
   await page.context().clearCookies();
   await page.goto(`${url}/login`);
-  await login();
+  await login(temporaryPassword);
   await expect(
     page.getByRole("heading", { name: "ダッシュボード", exact: true }),
   ).toBeVisible();
@@ -374,6 +389,7 @@ try {
           "restart/login",
           "consistent backup",
           "new-directory restore/login",
+          "administrator password reset",
           "invalid config rejection",
           ...(process.platform === "win32"
             ? ["missing Node.js batch entry"]

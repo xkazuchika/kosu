@@ -5,7 +5,8 @@ import { createId } from "~/lib/id";
 import type { KosuDatabase } from "../client";
 import { monthlyEffortSubmissions } from "../schema";
 
-export function listRequiredMonthlyEffortMemberIds(
+/** その月の予定・稼働可能時間・実績・提出のどれかがあるメンバー。 */
+export function listMemberIdsWithMonthlyRecords(
   db: KosuDatabase,
   month: string,
 ) {
@@ -14,11 +15,7 @@ export function listRequiredMonthlyEffortMemberIds(
       sql`
       SELECT DISTINCT member.id
       FROM members AS member
-      WHERE (
-        member.is_active = 1
-        AND substr(member.created_at, 1, 7) <= ${month}
-      )
-      OR EXISTS (
+      WHERE EXISTS (
         SELECT 1 FROM member_monthly_capacities AS capacity
         WHERE capacity.member_id = member.id AND capacity.month = ${month}
       )
@@ -100,20 +97,6 @@ export function listReturnedMonthlyEffortSubmissions(
     )
     .orderBy(asc(monthlyEffortSubmissions.month))
     .all();
-}
-
-export function listMissingMonthlyEffortMemberIds(
-  db: KosuDatabase,
-  month: string,
-) {
-  const submittedIds = new Set(
-    listMonthlyEffortSubmissionsByMonth(db, month)
-      .filter((submission) => submission.status === "submitted")
-      .map((submission) => submission.memberId),
-  );
-  return listRequiredMonthlyEffortMemberIds(db, month).filter(
-    (memberId) => !submittedIds.has(memberId),
-  );
 }
 
 export function submitMonthlyEffortSubmission(

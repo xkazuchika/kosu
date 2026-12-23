@@ -54,11 +54,11 @@ The system SHALL submit a member/month only while the workspace month is open an
 
 ### Requirement: Required monthly submitters
 
-The system SHALL determine the members whose submissions are required for a month consistently across submission summaries and monthly-close checks.
+The system SHALL determine the members whose submissions are required for a month consistently across submission summaries and monthly-close checks, using each member's start date.
 
 #### Scenario: Active member existed by month end
 
-- **WHEN** a member is active and was created no later than the end of the target month
+- **WHEN** a member is active and their start date is no later than the end of the target month
 - **THEN** that member requires a submission for the month
 
 #### Scenario: Inactive member has monthly activity
@@ -68,8 +68,13 @@ The system SHALL determine the members whose submissions are required for a mont
 
 #### Scenario: Member did not yet exist
 
-- **WHEN** an active member was created after the end of a historical target month and has no target-month activity or submission
-- **THEN** that member is not required to submit that historical month
+- **WHEN** an active member's start date is after the end of the target month and they have no target-month activity or submission
+- **THEN** that member is not required to submit that month
+
+#### Scenario: Member has records before the start date
+
+- **WHEN** a member has a work log, allocation, plan, capacity, or submission in a month before their start date
+- **THEN** that member requires a submission for that month
 
 ### Requirement: Submission invalidation metadata
 
@@ -125,7 +130,7 @@ The system SHALL persist monthly effort submissions only for a real `YYYY-MM` ca
 
 ### Requirement: Missing weekday visibility before submission
 
-The system SHALL list weekdays without a saved daily work log, up to the workspace's current date, before a member/month is submitted. The list SHALL NOT block submission, because the system does not know holidays or leave. Dates before both the member's registration and first saved work log SHALL be excluded.
+The system SHALL list weekdays without a saved daily work log, up to the workspace's current date, before a member/month is submitted. The list SHALL NOT block submission, because the system does not know holidays or leave. Dates before both the member's start date and first saved work log SHALL be excluded.
 
 #### Scenario: Weekdays have no entry
 

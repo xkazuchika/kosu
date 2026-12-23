@@ -15,6 +15,7 @@ export type MemberInsert = {
   isActive?: boolean;
   departmentName?: string | null;
   hourlyCostRate?: number | null;
+  startDate?: string | null;
 };
 
 export type MemberUpdate = Partial<MemberInsert>;
@@ -43,6 +44,7 @@ export function createMember(db: KosuDatabase, input: MemberInsert) {
       isActive: input.isActive ?? true,
       departmentName: input.departmentName ?? null,
       hourlyCostRate: input.hourlyCostRate ?? null,
+      startDate: input.startDate ?? null,
     })
     .returning()
     .get();
@@ -63,6 +65,7 @@ export function updateMember(
       isActive: input.isActive,
       departmentName: input.departmentName,
       hourlyCostRate: input.hourlyCostRate,
+      startDate: input.startDate,
     })
     .where(eq(members.id, id))
     .returning()

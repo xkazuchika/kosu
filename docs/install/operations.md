@@ -103,6 +103,30 @@ docker compose -f docker-compose.yml -f compose.restore.yml up -d
 
 以後は同じファイル指定を使います。既存のComposeプロジェクト名や追加設定がある場合は、その指定も維持します。初期設定画面が出た場合は新規セットアップで進めず、保存先を確認してください。ログインとデータを確認するまで、旧DBと新しい復元先の両方を保持します。
 
+## 管理者がログインできないとき
+
+ほかに有効な管理者がいれば、その人がメンバー詳細で新しいパスワードを設定できます。管理者が1人だけのときは、kosuを動かしているPC・サーバーで次のコマンドを実行します。アプリは起動したままで構いません。
+
+Windowsなどの直接起動では、アプリのフォルダーで実行します。設定ファイルは起動時と同じものを使い、別の場所にある場合は `--config` で指定します。
+
+```bat
+npm run reset-password:local -- --email "admin@example.com"
+```
+
+Dockerでは、稼働中のコンテナで実行します。
+
+```bash
+docker compose exec kosu node scripts/install/cli.mjs config --config /tmp/kosu-operations.env
+docker compose exec kosu node scripts/install/cli.mjs reset-password --config /tmp/kosu-operations.env --email "admin@example.com"
+```
+
+1. 表示された仮パスワードでログインします。それまでのログインはすべて無効になります。
+2. すぐに画面右上の氏名からプロフィール（`/profile`）を開き、新しいパスワードへ変更します。仮パスワードは画面に一度だけ表示され、保存されません。
+
+対象は有効な管理者だけです。メールアドレスを忘れた場合は `--email` を付けずに実行すると、有効な管理者のメールアドレスが表示されます。ログインを何度も失敗して「Too Many Requests」と出る場合は、15分ほど待つか、アプリを再起動してください。
+
+このコマンドは、サーバーを操作できる人なら誰でも実行できます。サーバーへのログインは信頼できる人だけに限ってください。管理者を2人以上にしておくと、この手順は不要になります。
+
 ## SQLiteとロールバック
 
 稼働中の `kosu.sqlite` を普通のファイルコピーでバックアップしないでください。WALモードでは `kosu.sqlite-wal` と `kosu.sqlite-shm` も稼働中のDBの一部です。上記の一貫性バックアップはそれらを取り込んだ単一DBを作成します。

@@ -22,10 +22,10 @@ import { members } from "../../app/db/schema";
 import {
   getMonthlyEffortSubmissionSummary,
   invalidateMonthlyEffortSubmission,
-  listRequiredMonthlyEffortMembers,
   MonthlyEffortSubmissionError,
   submitMonthlyEffort,
 } from "../../app/services/monthly-effort-submission";
+import { listRequiredMonthlyEffortMembers } from "../../app/services/monthly-effort-requirements";
 import { createTestDatabase } from "../db/helpers";
 
 let connection: DatabaseConnection;

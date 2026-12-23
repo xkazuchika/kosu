@@ -11,6 +11,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
+import bcrypt from "bcryptjs";
 import Database from "better-sqlite3";
 import {
   createDatabaseConnection,
@@ -28,6 +29,8 @@ import {
   backupDatabase,
   restoreDatabase,
 } from "../../scripts/install/backup.mjs";
+
+import { resetAdministratorPassword } from "../../scripts/install/reset-password.mjs";
 
 const directories = [];
 function temporaryRoot() {
@@ -255,5 +258,59 @@ describe("consistent backup and restore", () => {
     expect(() =>
       restoreDatabase(config, backup, path.join(tempRoot, "restored")),
     ).toThrow("WAL/SHM");
+  });
+
+  test("resets only an active administrator's password and ends their sessions", async () => {
+    const { config, connection } = migratedConfig();
+    const { sqlite } = connection;
+    try {
+      const insert = sqlite.prepare(
+        "INSERT INTO members (id, display_name, email, password_hash, role, is_active) VALUES (?, ?, ?, 'old', ?, ?)",
+      );
+      insert.run("admin", "管理者", "admin@example.com", "admin", 1);
+      insert.run("former", "元管理者", "former@example.com", "admin", 0);
+      insert.run("member", "メンバー", "member@example.com", "member", 1);
+      for (const id of ["admin", "member"])
+        sqlite
+          .prepare(
+            "INSERT INTO sessions (id, member_id, expires_at) VALUES (?, ?, '2099-01-01')",
+          )
+          .run(id, id);
+
+      for (const email of [
+        undefined,
+        "former@example.com",
+        "member@example.com",
+      ])
+        await expect(resetAdministratorPassword(config, email)).rejects.toThrow(
+          "有効な管理者: admin@example.com",
+        );
+
+      // アプリの接続が開いたままでも置き換えられる。
+      const password = await resetAdministratorPassword(
+        config,
+        "admin@example.com",
+      );
+      const hashes = Object.fromEntries(
+        sqlite
+          .prepare("SELECT id, password_hash FROM members")
+          .all()
+          .map((row) => [row.id, row.password_hash]),
+      );
+      expect(await bcrypt.compare(password, hashes.admin)).toBe(true);
+      expect(hashes).toMatchObject({ former: "old", member: "old" });
+      expect(sqlite.prepare("SELECT id FROM sessions").all()).toEqual([
+        { id: "member" },
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+  test("does not create a database when resetting a password", async () => {
+    const config = configuration(temporaryRoot());
+    await expect(
+      resetAdministratorPassword(config, "admin@example.com"),
+    ).rejects.toThrow("データベースがありません");
+    expect(existsSync(config.databasePath)).toBe(false);
   });
 });

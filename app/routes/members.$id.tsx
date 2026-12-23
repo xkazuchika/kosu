@@ -17,6 +17,8 @@ import {
 import { deleteSessionsForMember } from "~/db/repositories/sessions";
 import { requireAdministrator } from "~/services/auth";
 import { logRouteError } from "~/lib/log";
+import { isValidCalendarDate } from "~/lib/time";
+import { findProtectedMonthAddedByStartDate } from "~/services/monthly-effort-requirements";
 import { hashPassword } from "~/lib/password";
 import { parseOptionalHourlyCostRate } from "~/lib/currency";
 
@@ -82,6 +84,7 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
     const hourlyCostRate = parseOptionalHourlyCostRate(
       formData.get("hourlyCostRate"),
     );
+    const startDate = String(formData.get("startDate") ?? "").trim() || null;
     const password = String(formData.get("password") ?? "");
 
     if (!displayName || !email) {
@@ -103,12 +106,27 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
       };
     }
 
+    if (startDate && !isValidCalendarDate(startDate)) {
+      return { error: "利用開始日は実在する日付で入力してください。" };
+    }
+
+    const protectedMonth = findProtectedMonthAddedByStartDate(db, {
+      memberId: target.id,
+      startDate,
+    });
+    if (protectedMonth) {
+      return {
+        error: `${protectedMonth} は締めが始まっているため、その月より前を利用開始日にできません。先に月次締めを再オープンするか、翌月以降の日付にしてください。`,
+      };
+    }
+
     const updates: Parameters<typeof updateMember>[2] = {
       displayName,
       email,
       role,
       departmentName,
       hourlyCostRate,
+      startDate,
     };
 
     if (password) {
@@ -185,6 +203,16 @@ export default function EditMember({ actionData }: Route.ComponentProps) {
               <Input
                 name="departmentName"
                 defaultValue={member.departmentName ?? ""}
+              />
+            </Field>
+            <Field
+              label="利用開始日"
+              help="工数の入力と提出を始める日。空欄なら登録日です"
+            >
+              <Input
+                name="startDate"
+                type="date"
+                defaultValue={member.startDate ?? ""}
               />
             </Field>
             <Field label="時間あたり原価（円）" help="管理者のみ表示されます">

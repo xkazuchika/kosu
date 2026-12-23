@@ -19,6 +19,8 @@ import {
   workspaceSettings,
 } from "../../app/db/schema";
 import { loader as dashboardLoader } from "../../app/routes/dashboard";
+import { action as editMemberAction } from "../../app/routes/members.$id";
+import { action as newMemberAction } from "../../app/routes/members.new";
 import {
   action as periodLocksAction,
   loader as periodLocksLoader,
@@ -28,6 +30,7 @@ import {
   loader as workLogMonthLoader,
 } from "../../app/routes/work-logs.month";
 import { getDashboardData } from "../../app/services/dashboard";
+import { listRequiredMonthlyEffortMembers } from "../../app/services/monthly-effort-requirements";
 import { startMonthlyEffortReview } from "../../app/services/monthly-effort-close";
 import {
   returnMonthlyEffort,
@@ -168,6 +171,139 @@ describe("members without an entry today", () => {
     expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
       teamInputStatus: null,
     });
+  });
+});
+
+describe("member start date", () => {
+  const values = {
+    displayName: "来月の人",
+    email: "next@example.com",
+    role: "member",
+    password: "password123",
+  };
+  const findNew = () =>
+    withDb((db) =>
+      db.select().from(members).where(eq(members.email, values.email)).get(),
+    )!;
+  const requiredIds = (month: string) =>
+    withDb((db) =>
+      listRequiredMonthlyEffortMembers(db, month).map((member) => member.id),
+    );
+
+  test("someone registered ahead is asked for nothing until they start", async () => {
+    const { cookie } = await setup("2026-12-30T03:00:00Z");
+    await post(newMemberAction, cookie, "/members/new", {
+      ...values,
+      startDate: "2027-01-05",
+    });
+    const { id } = findNew();
+
+    expect(requiredIds("2026-12")).not.toContain(id);
+    expect(requiredIds("2027-01")).toContain(id);
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      teamInputStatus: { total: 2 },
+    });
+
+    // 2027-01-05 は火曜日。それより前の平日は未入力に数えない。
+    vi.setSystemTime(new Date("2027-01-06T03:00:00Z"));
+    expect(
+      await load(
+        workLogMonthLoader,
+        cookie,
+        `/work-logs/month?month=2027-01&memberId=${id}`,
+      ),
+    ).toMatchObject({
+      submission: {
+        isRequired: true,
+        missingWeekdays: ["2027-01-05", "2027-01-06"],
+      },
+    });
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      teamInputStatus: { total: 3 },
+    });
+  });
+
+  test("records before the start date still require a submission", async () => {
+    const { cookie } = await setup("2026-12-22T03:00:00Z");
+    await post(newMemberAction, cookie, "/members/new", {
+      ...values,
+      startDate: "2027-01-12",
+    });
+    const { id } = findNew();
+    withDb((db) =>
+      createDailyWorkLog(db, {
+        memberId: id,
+        workDate: "2026-12-22",
+        totalWorkingHours: 0,
+      }),
+    );
+
+    expect(requiredIds("2026-12")).toContain(id);
+    expect(await load(dashboardLoader, cookie, "/dashboard")).toMatchObject({
+      teamInputStatus: { total: 3, withEntry: 1 },
+    });
+  });
+
+  test("without a start date, the registration day in the workspace time zone counts", async () => {
+    // UTC では 10-31、東京では 11-01 の登録。
+    const { cookie, user } = await setup("2026-12-22T03:00:00Z");
+    withDb((db) => {
+      db.update(workspaceSettings).set({ defaultTimezone: "Asia/Tokyo" }).run();
+      db.update(members)
+        .set({ createdAt: "2026-10-31 20:00:00" })
+        .where(eq(members.id, user.id))
+        .run();
+    });
+    expect(cookie).toBeTruthy();
+    expect(requiredIds("2026-10")).not.toContain(user.id);
+    expect(requiredIds("2026-11")).toContain(user.id);
+  });
+
+  test("the date is validated and cannot reach back into a closed month", async () => {
+    const { colleague, cookie } = await setup("2026-12-22T03:00:00Z");
+    expect(
+      await post(newMemberAction, cookie, "/members/new", {
+        ...values,
+        startDate: "2027-02-30",
+      }),
+    ).toMatchObject({ error: expect.stringContaining("実在する日付") });
+
+    withDb((db) =>
+      db
+        .insert(monthlyCostCloses)
+        .values({ id: "close", month: "2026-09", effortStatus: "confirmed" })
+        .run(),
+    );
+    expect(
+      await post(newMemberAction, cookie, "/members/new", {
+        ...values,
+        startDate: "2026-09-01",
+      }),
+    ).toMatchObject({ error: expect.stringContaining("2026-09 は締めが") });
+    expect(findNew()).toBeUndefined();
+
+    const edit = (startDate: string) =>
+      (editMemberAction as unknown as RouteActionHandler)({
+        request: new Request(`http://localhost/members/${colleague.id}`, {
+          method: "POST",
+          headers: { Cookie: cookie },
+          body: new URLSearchParams({
+            displayName: "同僚",
+            email: "colleague@example.com",
+            role: "member",
+            startDate,
+          }),
+        }),
+        params: { id: colleague.id },
+        context: buildContext(),
+      });
+    expect(await edit("2026-08-01")).toMatchObject({
+      error: expect.stringContaining("2026-09 は締めが"),
+    });
+    await edit("2026-11-01");
+    expect(requiredIds("2026-10")).not.toContain(colleague.id);
+    await edit("");
+    expect(requiredIds("2026-10")).toContain(colleague.id);
   });
 });
 

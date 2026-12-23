@@ -48,12 +48,12 @@ import {
   getMonthlyEffortSubmissionState,
   invalidateMonthlyEffortSubmission,
   listMissingWeekdays,
-  listRequiredMonthlyEffortMembers,
   listUnbalancedMonthlyWorkDates,
   MonthlyEffortSubmissionError,
   returnMonthlyEffort,
   submitMonthlyEffort,
 } from "~/services/monthly-effort-submission";
+import { listRequiredMonthlyEffortMembers } from "~/services/monthly-effort-requirements";
 import { runInUnlockedMonthTransaction } from "~/services/period-lock";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 

@@ -13,6 +13,7 @@
     "config:local": "node scripts/install/cli.mjs config",
     "backup:local": "node scripts/install/cli.mjs backup",
     "restore:local": "node scripts/install/cli.mjs restore",
+    "reset-password:local": "node scripts/install/cli.mjs reset-password",
     "lint": "eslint .",
     "typecheck": "react-router typegen && tsc --noEmit",
     "test": "vitest run",

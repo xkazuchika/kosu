@@ -16,7 +16,7 @@ import {
   findMonthlyPlanById,
   updateMonthlyPlan,
 } from "~/db/repositories/monthly-plans";
-import { listMissingMonthlyEffortMemberIds } from "~/db/repositories/monthly-effort-submissions";
+import { listMissingMonthlyEffortMemberIds } from "./monthly-effort-requirements";
 import { getMonthlyCostCompleteness } from "./monthly-cost-completeness";
 import { requireCloseAdministrator } from "./monthly-effort-close";
 

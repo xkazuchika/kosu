@@ -1,27 +1,24 @@
 import type { KosuDatabase } from "~/db/client";
 import { listAllocationsByWorkLog } from "~/db/repositories/effort-allocations";
 import { listDailyWorkLogsByMemberAndMonth } from "~/db/repositories/daily-work-logs";
-import { findMemberById, listMembers } from "~/db/repositories/members";
+import { findMemberById } from "~/db/repositories/members";
 import {
   findMonthlyEffortSubmission,
   invalidateSubmittedMonthlyEffort,
   listMonthlyEffortSubmissionsByMonth,
-  listRequiredMonthlyEffortMemberIds,
   listReturnedMonthlyEffortSubmissions,
   submitMonthlyEffortSubmission,
 } from "~/db/repositories/monthly-effort-submissions";
-import {
-  getCalendarDate,
-  getMonthTiming,
-  isWeekendDate,
-  listMonthDates,
-  parseStoredTimestamp,
-} from "~/lib/time";
+import { getMonthTiming, isWeekendDate, listMonthDates } from "~/lib/time";
 import {
   getMonthlyPeriodState,
   requireOpenMonth,
   validateMonth,
 } from "~/services/monthly-cost-close";
+import {
+  getEffortStartDate,
+  listRequiredMonthlyEffortMembers,
+} from "~/services/monthly-effort-requirements";
 import { getWorkspaceCalendarContext } from "~/services/workspace-calendar";
 
 const epsilon = 0.0001;
@@ -34,15 +31,6 @@ export class MonthlyEffortSubmissionError extends Error {
     this.name = "MonthlyEffortSubmissionError";
     this.unbalancedDates = unbalancedDates;
   }
-}
-
-export function listRequiredMonthlyEffortMembers(
-  db: KosuDatabase,
-  month: string,
-) {
-  validateMonth(month);
-  const requiredIds = new Set(listRequiredMonthlyEffortMemberIds(db, month));
-  return listMembers(db).filter((member) => requiredIds.has(member.id));
 }
 
 export function getMonthlyEffortSubmissionState(
@@ -85,11 +73,11 @@ export function listUnbalancedMonthlyWorkDates(
 
 /**
  * 今日までの平日のうち、勤務の記録がない日。休みかどうかは分からないため、確認用に使う。
- * 登録日と最初の記録のどちらよりも前の日は、利用開始前とみなして除く。
+ * 利用開始日と最初の記録のどちらよりも前の日は、利用開始前とみなして除く。
  */
 export function listMissingWeekdays(
   db: KosuDatabase,
-  member: { id: string; createdAt: string },
+  member: { id: string; createdAt: string; startDate: string | null },
   month: string,
 ) {
   validateMonth(month);
@@ -100,14 +88,9 @@ export function listMissingWeekdays(
     month,
   ).map((workLog) => workLog.workDate);
   const logged = new Set(loggedDates);
-  const registeredDate = getCalendarDate(
-    parseStoredTimestamp(member.createdAt),
-    timeZone,
-  );
+  const startDate = getEffortStartDate(member, timeZone);
   const firstDate =
-    loggedDates[0] && loggedDates[0] < registeredDate
-      ? loggedDates[0]
-      : registeredDate;
+    loggedDates[0] && loggedDates[0] < startDate ? loggedDates[0] : startDate;
 
   return listMonthDates(month).filter(
     (date) =>
@@ -150,10 +133,10 @@ export function submitMonthlyEffort(
       throw new Response("Forbidden", { status: 403 });
     }
 
-    const requiredIds = new Set(
-      listRequiredMonthlyEffortMemberIds(tx, input.month),
+    const isRequired = listRequiredMonthlyEffortMembers(tx, input.month).some(
+      (member) => member.id === target.id,
     );
-    if (!requiredIds.has(target.id)) {
+    if (!isRequired) {
       throw new MonthlyEffortSubmissionError(
         `${target.displayName} は ${input.month} の工数提出対象ではありません。`,
       );

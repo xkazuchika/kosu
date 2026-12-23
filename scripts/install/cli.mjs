@@ -14,16 +14,24 @@ async function main() {
       output: { type: "string" },
       input: { type: "string" },
       "target-data-dir": { type: "string" },
+      email: { type: "string" },
     },
     allowPositionals: true,
   });
   const [command] = positionals;
   if (
     positionals.length !== 1 ||
-    !["config", "prepare", "start", "backup", "restore"].includes(command)
+    ![
+      "config",
+      "prepare",
+      "start",
+      "backup",
+      "restore",
+      "reset-password",
+    ].includes(command)
   ) {
     throw new Error(
-      "使い方: node scripts/install/cli.mjs config|prepare|start|backup|restore [--config 設定ファイル]",
+      "使い方: node scripts/install/cli.mjs config|prepare|start|backup|restore|reset-password [--config 設定ファイル]",
     );
   }
   const config = loadConfiguration({
@@ -36,6 +44,15 @@ async function main() {
   if (command === "prepare") await prepare(config);
   if (command === "start")
     await (await import("./start.mjs")).startApplication(config);
+  if (command === "reset-password") {
+    const { resetAdministratorPassword } = await import("./reset-password.mjs");
+    console.log(
+      `仮パスワード: ${await resetAdministratorPassword(config, values.email)}`,
+    );
+    console.log(
+      "ログイン後、すぐに画面右上の氏名を開き、新しいパスワードへ変更してください。",
+    );
+  }
   if (command === "backup" || command === "restore") {
     const { backupDatabase, restoreDatabase } = await import("./backup.mjs");
     if (command === "backup")

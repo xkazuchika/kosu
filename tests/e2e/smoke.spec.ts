@@ -63,7 +63,7 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto("/members");
-  await page.getByRole("link", { name: "E2E Admin" }).click();
+  await page.getByRole("main").getByRole("link", { name: "E2E Admin" }).click();
   await page.getByLabel("時間あたり原価（円）").fill("1000");
   await page.getByRole("button", { name: "保存する" }).click();
   await expect(
@@ -211,7 +211,7 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
 
   // No rate, contract amount or monetary budget is needed to finish time management.
   await page.goto("/members");
-  await page.getByRole("link", { name: "E2E Admin" }).click();
+  await page.getByRole("main").getByRole("link", { name: "E2E Admin" }).click();
   await page.getByLabel("時間あたり原価（円）").fill("");
   await page.getByRole("button", { name: "保存する" }).click();
   await expect(page).toHaveURL(/\/members$/);

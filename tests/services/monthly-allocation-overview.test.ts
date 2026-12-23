@@ -300,6 +300,8 @@ test("migration preserves legacy values and enforces review constraints", () => 
           "",
         ),
       );
+    // 現在のコードでメンバーを読み書きするため、この検査と無関係な列だけ先に足す。
+    old.sqlite.exec(readFileSync("drizzle/0011_member_start_date.sql", "utf8"));
     const member = createMember(old.db, {
       displayName: "Old",
       email: "old@example.com",

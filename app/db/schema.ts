@@ -39,6 +39,8 @@ export const members = sqliteTable(
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
     departmentName: text("department_name"),
     hourlyCostRate: integer("hourly_cost_rate"),
+    /** 工数の入力と提出を始める日（YYYY-MM-DD）。null なら登録日を使う。 */
+    startDate: text("start_date"),
     createdAt,
     updatedAt,
   },
