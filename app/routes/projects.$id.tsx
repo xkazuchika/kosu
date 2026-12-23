@@ -18,7 +18,10 @@ import { logRouteError } from "~/lib/log";
 import { parseOptionalYen } from "~/lib/currency";
 import { requireAdministrator } from "~/services/auth";
 import { parseOptionalQuarterHours } from "~/lib/time";
-import { getProjectEffortOverview } from "~/services/project-effort";
+import {
+  getProjectEffortOverview,
+  listUnconfirmedProjectMonths,
+} from "~/services/project-effort";
 
 export const loader = async ({
   request,
@@ -37,7 +40,13 @@ export const loader = async ({
       throw new Response("Not found", { status: 404 });
     }
 
-    return { project, effort: getProjectEffortOverview(db, project.id) };
+    return {
+      project,
+      effort: getProjectEffortOverview(db, project.id),
+      unconfirmedMonths: project.isArchived
+        ? []
+        : listUnconfirmedProjectMonths(db, project.id),
+    };
   } finally {
     sqlite.close();
   }
@@ -131,7 +140,7 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
 export const meta: Route.MetaFunction = () => [{ title: "案件編集 | kosu" }];
 
 export default function EditProject({ actionData }: Route.ComponentProps) {
-  const { project, effort } = useLoaderData<typeof loader>();
+  const { project, effort, unconfirmedMonths } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -253,6 +262,30 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
           <p className="mt-4 text-sm text-slate-600">
             アーカイブすると新しい工数を入力できなくなりますが、記録済みの実績は残り、終了案件としてレポートで確認できます。
           </p>
+          {project.isArchived ? null : (
+            <p className="mt-2 text-sm text-slate-600">
+              この案件の実績をすべて入力し、最後の月の工数を確定してからアーカイブしてください。原価も承認する場合は、アーカイブした後に最後の月を承認すると、確定労務粗利も保存されます。
+            </p>
+          )}
+          {unconfirmedMonths.length > 0 ? (
+            <StatusMessage className="mt-3" role="note" tone="warning">
+              この案件の実績があり、工数が未確定の月:{" "}
+              {unconfirmedMonths.slice(0, 3).map((month, index) => (
+                <span key={month}>
+                  {index > 0 ? "、" : ""}
+                  <Link
+                    className="font-semibold underline"
+                    to={`/period-locks?month=${month}`}
+                  >
+                    {month}
+                  </Link>
+                </span>
+              ))}
+              {unconfirmedMonths.length > 3
+                ? ` ほか ${unconfirmedMonths.length - 3} か月`
+                : ""}
+            </StatusMessage>
+          ) : null}
           <Form
             className="mt-4"
             method="post"

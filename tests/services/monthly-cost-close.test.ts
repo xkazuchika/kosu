@@ -15,8 +15,11 @@ import {
 } from "../../app/db/repositories/effort-allocations";
 import { createMember, updateMember } from "../../app/db/repositories/members";
 import {
+  appendMonthlyCostCloseEvent,
+  getOrCreateMonthlyCostClose,
   listMonthlyCostCloseEvents,
   listMonthlyCostCloseProjectSnapshots,
+  updateMonthlyCostClose,
 } from "../../app/db/repositories/monthly-cost-closes";
 import { createMonthlyPlan } from "../../app/db/repositories/monthly-plans";
 import {
@@ -38,6 +41,7 @@ import {
   requireOpenMonth,
   startMonthlyCostReview,
 } from "../../app/services/monthly-cost-close";
+import { listUnconfirmedProjectMonths } from "../../app/services/project-effort";
 import { listProjectFinancialReview } from "../../app/services/project-financials";
 import { createTestDatabase } from "../db/helpers";
 
@@ -296,6 +300,76 @@ describe("monthly cost close lifecycle", () => {
         workDate: "2026-06-30",
       }),
     ]);
+  });
+
+  test("warns about earlier unapproved months without going back before the first approval", () => {
+    const { admin, member } = createActors();
+    const project = createBillableProject();
+    for (const workDate of ["2026-05-01", "2026-06-01", "2026-07-01"])
+      createBalancedActual(member.id, project.id, workDate, 1000);
+    const warnings = (month: string) =>
+      getMonthlyCostCompleteness(db, month).warnings.filter(
+        (issue) => issue.code === "EARLIER_MONTHS_NOT_APPROVED",
+      );
+    const setStatus = (month: string, status: "open" | "approved") => {
+      const close = getOrCreateMonthlyCostClose(db, month);
+      if (status === "approved")
+        appendMonthlyCostCloseEvent(db, {
+          closeId: close.id,
+          eventType: "approved",
+          actorMemberId: admin.id,
+          occurredAt: "2026-08-01T00:00:00.000Z",
+        });
+      updateMonthlyCostClose(db, close.id, {
+        status,
+        updatedAt: "2026-08-01T00:00:00.000Z",
+      });
+    };
+
+    expect(warnings("2026-05")).toEqual([]);
+    expect(warnings("2026-07")).toEqual([
+      expect.objectContaining({
+        severity: "warning",
+        detail: expect.stringContaining("2026-05、2026-06。"),
+        href: "/period-locks?month=2026-05",
+      }),
+    ]);
+
+    // 2026-06 から承認を始めたなら、それより前は求めない。
+    setStatus("2026-06", "approved");
+    expect(warnings("2026-07")).toEqual([]);
+
+    // 再オープンして未承認に戻った月は、改めて知らせる。
+    setStatus("2026-06", "open");
+    expect(warnings("2026-07")).toEqual([
+      expect.objectContaining({
+        detail: expect.stringMatching(/^2026-06。/),
+        href: "/period-locks?month=2026-06",
+      }),
+    ]);
+  });
+
+  test("lists a project's months whose effort is not confirmed, newest first", () => {
+    const { member } = createActors();
+    const project = createBillableProject();
+    for (const workDate of ["2026-05-01", "2026-06-01", "2026-07-01"])
+      createBalancedActual(member.id, project.id, workDate);
+    const setEffort = (
+      month: string,
+      effortStatus: "in_review" | "confirmed",
+    ) =>
+      updateMonthlyCostClose(db, getOrCreateMonthlyCostClose(db, month).id, {
+        effortStatus,
+        updatedAt: "2026-08-01T00:00:00.000Z",
+      });
+    setEffort("2026-05", "confirmed");
+    setEffort("2026-06", "in_review");
+
+    expect(listUnconfirmedProjectMonths(db, project.id)).toEqual([
+      "2026-07",
+      "2026-06",
+    ]);
+    expect(listUnconfirmedProjectMonths(db, "unknown")).toEqual([]);
   });
 
   test("corrects only missing snapshots with an explicit rate and reason and records the event", () => {

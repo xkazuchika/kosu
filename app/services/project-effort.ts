@@ -1,5 +1,6 @@
 import type { KosuDatabase } from "~/db/client";
 import { listEffortReportRows } from "~/db/repositories/effort-allocations";
+import { listMonthlyCostCloses } from "~/db/repositories/monthly-cost-closes";
 import { listMonthlyPlansByProject } from "~/db/repositories/monthly-plans";
 import { findProjectById } from "~/db/repositories/projects";
 import { listMonthlyPlansByMemberAndMonth } from "~/db/repositories/monthly-plans";
@@ -83,4 +84,25 @@ export function getMemberProjectEffortContext(
   for (const current of result.values())
     current.balanceHours = current.plannedHours - current.actualHours;
   return result;
+}
+
+/** この案件の実績があり、工数がまだ確定していない月。新しい順。 */
+export function listUnconfirmedProjectMonths(
+  db: KosuDatabase,
+  projectId: string,
+) {
+  const confirmedMonths = new Set(
+    listMonthlyCostCloses(db)
+      .filter((close) => close.effortStatus === "confirmed")
+      .map((close) => close.month),
+  );
+  const months = new Set(
+    listEffortReportRows(db, { projectId }).map((row) =>
+      row.workDate.slice(0, 7),
+    ),
+  );
+  return [...months]
+    .filter((month) => !confirmedMonths.has(month))
+    .sort()
+    .reverse();
 }

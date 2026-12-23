@@ -2,6 +2,10 @@ import type { KosuDatabase } from "~/db/client";
 import { listDailyAllocationPlansByMonth } from "~/db/repositories/daily-allocation-plans";
 import { listEffortReportRows } from "~/db/repositories/effort-allocations";
 import { listMembers } from "~/db/repositories/members";
+import {
+  listMonthlyCostCloses,
+  listMonthsEverApproved,
+} from "~/db/repositories/monthly-cost-closes";
 import { listMonthlyPlansByMonth } from "~/db/repositories/monthly-plans";
 import { listProjects } from "~/db/repositories/projects";
 import { validateMonth } from "~/services/monthly-cost-close";
@@ -17,7 +21,9 @@ export type MonthlyCostBlockingIssueCode =
   | "MISSING_BILLABLE_LABOR_BUDGET";
 
 export type MonthlyCostWarningCode =
-  "DAILY_MONTHLY_PLAN_MISMATCH" | "MISSING_WEEKDAY_ENTRY";
+  | "DAILY_MONTHLY_PLAN_MISMATCH"
+  | "EARLIER_MONTHS_NOT_APPROVED"
+  | "MISSING_WEEKDAY_ENTRY";
 
 export type MonthlyCostIssue = {
   code: MonthlyCostBlockingIssueCode | MonthlyCostWarningCode;
@@ -129,6 +135,23 @@ export function getMonthlyCostCompleteness(
     });
   }
 
+  const unapprovedMonths = listUnapprovedEarlierMonths(
+    db,
+    historicalActuals
+      .filter((allocation) => allocation.allocatedHours > epsilon)
+      .map((allocation) => allocation.workDate.slice(0, 7)),
+  );
+  if (unapprovedMonths.length > 0) {
+    warnings.push({
+      code: "EARLIER_MONTHS_NOT_APPROVED",
+      severity: "warning",
+      key: `EARLIER_MONTHS_NOT_APPROVED:${month}`,
+      title: "前の月の原価が未承認です",
+      detail: `${unapprovedMonths.join("、")}。前の月の実績を後から直すと、${month} の承認時に保存した累計原価とずれます。先に前の月を承認してください。`,
+      href: `/period-locks?month=${unapprovedMonths[0]}`,
+    });
+  }
+
   const activeProjectIds = new Set<string>();
   for (const plan of monthlyPlans) {
     if (plan.plannedHours > epsilon) activeProjectIds.add(plan.projectId);
@@ -210,6 +233,24 @@ export function getMonthlyCostCompleteness(
   }
 
   return { blockers, warnings };
+}
+
+/**
+ * 実績があるのに原価が未承認の月。原価の管理を途中の月から始めたチームに出し続けないよう、
+ * 一度でも承認したことがあれば、最初に承認した月より前は対象にしない。
+ */
+function listUnapprovedEarlierMonths(db: KosuDatabase, months: string[]) {
+  const firstApprovedMonth = listMonthsEverApproved(db)[0] ?? "";
+  const approvedMonths = new Set(
+    listMonthlyCostCloses(db)
+      .filter((close) => close.status === "approved")
+      .map((close) => close.month),
+  );
+  return [...new Set(months)]
+    .filter(
+      (month) => month >= firstApprovedMonth && !approvedMonths.has(month),
+    )
+    .sort();
 }
 
 function aggregateHours<T extends Record<string, unknown>>(

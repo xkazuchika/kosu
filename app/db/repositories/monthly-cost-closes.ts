@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, exists, or } from "drizzle-orm";
 
 import { createId } from "~/lib/id";
 
@@ -35,6 +35,32 @@ export function listMonthlyCostCloses(db: KosuDatabase) {
     .from(monthlyCostCloses)
     .orderBy(desc(monthlyCostCloses.month))
     .all();
+}
+
+/** 原価を承認したことのある月。再オープンして今は未承認の月も含む。 */
+export function listMonthsEverApproved(db: KosuDatabase) {
+  return db
+    .select({ month: monthlyCostCloses.month })
+    .from(monthlyCostCloses)
+    .where(
+      or(
+        eq(monthlyCostCloses.status, "approved"),
+        exists(
+          db
+            .select({ id: monthlyCostCloseEvents.id })
+            .from(monthlyCostCloseEvents)
+            .where(
+              and(
+                eq(monthlyCostCloseEvents.closeId, monthlyCostCloses.id),
+                eq(monthlyCostCloseEvents.eventType, "approved"),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(asc(monthlyCostCloses.month))
+    .all()
+    .map((row) => row.month);
 }
 
 export function getOrCreateMonthlyCostClose(db: KosuDatabase, month: string) {
