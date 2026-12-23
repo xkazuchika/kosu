@@ -2,7 +2,7 @@
 
 `kosu` は、小さなチームや部門向けの軽量セルフホスト OSS 工数管理アプリです。
 
-現在のアプリバージョンは `v0.17.0` です。
+現在のアプリバージョンは `v0.18.0` です。
 
 重い SaaS や ERP を導入せずに、日次・週次の実績工数入力、案件・タスク別の実績工数、案件工数予算、日別・月次の予定工数、月別の総稼働時間、基本的な工数レポートを扱うことを目指しています。初期 UI とドキュメントは日本語ファーストです。
 
@@ -297,6 +297,7 @@ npm run db:seed:demo
 
 ## バージョン履歴
 
+- `v0.18.0`: メンバーの利用開始日と、管理者のパスワードをサーバー上で復旧するコマンドを追加。前の月の原価未承認の警告、アーカイブ前の案内、バックアップの目安を追加。メンバーに列を1つ追加するDB移行あり。設定の変更はなし。
 - `v0.17.0`: 管理者が提出済みの工数を理由付きで差し戻せる機能を追加。今日の未入力者をダッシュボードに表示し、提出・締めの時刻をワークスペースのタイムゾーンに統一。提出記録に列を1つ追加するDB移行あり。設定の変更はなし。
 - `v0.16.0`: 月末の締めを改善。前月の締め残しをダッシュボードに表示し、提出と月次締めで平日の未入力日を確認できるように変更。予定から実績への反映を今日までに限定し、未来の月の締めを防止。DB・設定の変更はなし。
 - `v0.15.0`: 日別の予定と実績を1日ずつ比べる「日別予定工数対実績工数」レポートを追加。デモデータに日別予定を追加し、依存関係を更新。DB・設定の変更はなし。
@@ -349,4 +350,4 @@ Issue や Pull Request では、次の情報があると検討しやすくなり
 
 ## English Summary
 
-`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.17.0`, which lets administrators return submitted monthly effort with a reason; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
+`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.18.0`, which adds member start dates and administrator password recovery; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.

@@ -8,8 +8,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.17.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.17.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Version: v0.18.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.18.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
 - Verification date: 2026-12-23
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
@@ -103,6 +103,14 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-23 — v0.18.0 candidate
+
+- Member start date and administrator password recovery (OpenSpec change `2026-12-23-add-member-start-date-and-admin-recovery`): required submitters, missing weekdays and today's missing members use the start date, or the registration date in the workspace time zone; dates that would newly require a protected month are rejected. The recovery command only accepts active administrators, stores only the hash, and ends their sessions.
+- Earlier-unapproved-month cost warning, archive guidance and backup schedule guidance (OpenSpec change `2026-12-23-guide-cost-order-archiving-and-backups`), all non-blocking.
+- Migration `0011_member_start_date` adds one nullable column to `members`. On a copy of demo data all existing rows were unchanged and the foreign-key check passed. v0.17.0 code ran its dashboard, member update and member creation against the migrated copy and kept stored start dates; it ignores them when deciding required submitters, as documented in the release notes. No configuration change.
+- Local (Node.js 26.x): 69 files / 457 tests, typecheck, lint, production build, Chromium E2E and installation smoke (including password recovery) passed; new controls and notices were checked in a browser at 1280px and 390px. All 16 main specs pass `openspec validate --all --strict`. The Docker form of the recovery procedure was not run in a container.
+- Commit `f3a26a4` passed Quality gate, Browser smoke and Windows installation smoke. The final version/documentation commit must pass all three before the manual Release workflow publishes v0.18.0.
 
 ### 2026-12-23 — v0.17.0 candidate
 
