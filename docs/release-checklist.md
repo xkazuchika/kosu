@@ -8,9 +8,9 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.16.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.16.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
-- Verification date: 2026-12-22
+- Version: v0.17.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.17.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Verification date: 2026-12-23
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
 ## Automated Quality Gates
@@ -103,6 +103,14 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-23 — v0.17.0 candidate
+
+- Administrator return of submitted monthly effort (OpenSpec change `2026-12-23-return-monthly-submission`): required reason, open months only, saved effort unchanged, non-administrators rejected with 403 and protected months with 423. The owner sees the month and reason on the dashboard until resubmission; no other member receives it.
+- Dashboard list of members without an entry today and recorded times in the workspace time zone (OpenSpec change `2026-12-23-show-missing-members-and-local-times`).
+- Migration `0010_return_reason` adds one nullable column to `monthly_effort_submissions`. On a copy of demo data all existing rows were unchanged and the foreign-key check passed. v0.16.0 code ran its dashboard, invalidation and submission services against the migrated copy; it leaves an earlier return reason in place, as documented in the release notes. No configuration change.
+- Local (Node.js 26.x): 69 files / 449 tests, typecheck, lint, production build and Chromium E2E passed; the return-to-resubmission flow was operated in a browser, with changed screens checked at 1280px and 390px. All 16 main specs pass `openspec validate --all --strict`.
+- Commit `9f544e8` passed Quality gate, Browser smoke and Windows installation smoke. The final version/documentation commit must pass all three before the manual Release workflow publishes v0.17.0.
 
 ### 2026-12-22 — v0.16.0 candidate
 

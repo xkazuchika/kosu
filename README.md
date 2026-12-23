@@ -2,7 +2,7 @@
 
 `kosu` は、小さなチームや部門向けの軽量セルフホスト OSS 工数管理アプリです。
 
-現在のアプリバージョンは `v0.16.0` です。
+現在のアプリバージョンは `v0.17.0` です。
 
 重い SaaS や ERP を導入せずに、日次・週次の実績工数入力、案件・タスク別の実績工数、案件工数予算、日別・月次の予定工数、月別の総稼働時間、基本的な工数レポートを扱うことを目指しています。初期 UI とドキュメントは日本語ファーストです。
 
@@ -193,7 +193,7 @@ KOSU_DATA_DIR=/var/lib/kosu npm run db:migrate
 
 ## 月次締め
 
-メンバーは `/work-logs/month` で勤務時間と案件別配賦の差分を解消し、月次工数を提出します。対象メンバーは0時間の月も明示提出します。管理者は、当月の活動証跡がある無効メンバーも代理提出できます。提出後の実績変更では、そのメンバー・月だけ下書きに戻ります。予定・稼働可能時間・原価だけの変更では戻りません。前月の提出や確定が残っている間は、ダッシュボードに案内が出ます。
+メンバーは `/work-logs/month` で勤務時間と案件別配賦の差分を解消し、月次工数を提出します。対象メンバーは0時間の月も明示提出します。管理者は、当月の活動証跡がある無効メンバーも代理提出できます。提出後の実績変更では、そのメンバー・月だけ下書きに戻ります。予定・稼働可能時間・原価だけの変更では戻りません。前月の提出や確定が残っている間は、ダッシュボードに案内が出ます。管理者は、工数レビューを始める前なら、提出済みの月を理由付きで差し戻せます。
 
 管理者は `/period-locks` の「工数レビューを開始」→「工数を確定」で時間管理を完了できます。必要なのは全対象者の提出と、保存された勤務時間・配賦時間の一致だけです。平日の未入力日も表示しますが、確定は止めません。予定・稼働可能時間・予定確認・単価・契約額・人件費予算は必須ではありません。
 
@@ -297,6 +297,7 @@ npm run db:seed:demo
 
 ## バージョン履歴
 
+- `v0.17.0`: 管理者が提出済みの工数を理由付きで差し戻せる機能を追加。今日の未入力者をダッシュボードに表示し、提出・締めの時刻をワークスペースのタイムゾーンに統一。提出記録に列を1つ追加するDB移行あり。設定の変更はなし。
 - `v0.16.0`: 月末の締めを改善。前月の締め残しをダッシュボードに表示し、提出と月次締めで平日の未入力日を確認できるように変更。予定から実績への反映を今日までに限定し、未来の月の締めを防止。DB・設定の変更はなし。
 - `v0.15.0`: 日別の予定と実績を1日ずつ比べる「日別予定工数対実績工数」レポートを追加。デモデータに日別予定を追加し、依存関係を更新。DB・設定の変更はなし。
 - `v0.14.1`: ダッシュボードで今日の実績が未入力でも「完了」と表示される問題を修正。READMEに画面のスクリーンショットを追加。DB・設定の変更はなし。
@@ -348,4 +349,4 @@ Issue や Pull Request では、次の情報があると検討しやすくなり
 
 ## English Summary
 
-`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.16.0`, which makes missing entries and unfinished previous months visible at month-end closing; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
+`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.17.0`, which lets administrators return submitted monthly effort with a reason; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
