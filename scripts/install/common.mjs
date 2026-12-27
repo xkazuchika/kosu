@@ -50,6 +50,22 @@ function checkWritableDirectory(directory) {
   }
 }
 
+/** 自動バックアップの設定。省略すると有効で、データ保存先の中に置く。 */
+export function resolveAutomaticBackup(env, root, dataDir) {
+  const mode = env.KOSU_AUTO_BACKUP?.trim().toLowerCase() || "on";
+  if (mode !== "on" && mode !== "off")
+    throw new Error("KOSU_AUTO_BACKUPにはonまたはoffを指定してください。");
+  const configured = env.KOSU_AUTO_BACKUP_DIR?.trim();
+  return {
+    enabled: mode === "on",
+    directory: configured
+      ? path.resolve(root, configured)
+      : path.join(dataDir, "backups", "automatic"),
+    // 指定された保存先は、外れたドライブの代わりに作ってしまわないよう自動では作らない。
+    canCreateDirectory: !configured,
+  };
+}
+
 export function loadConfiguration({
   root = projectRoot,
   configFile = ".env",
@@ -105,6 +121,7 @@ export function loadConfiguration({
     throw new Error(
       "直接起動はHOST=127.0.0.1で利用してください。チーム共有はHTTPS付きの運用手順を参照してください。",
     );
+  const automaticBackup = resolveAutomaticBackup(effective, root, dataDir);
   if (isNew) {
     // Keep supplied values too: a later double-click must use the same configuration.
     const content = [
@@ -114,6 +131,12 @@ export function loadConfiguration({
       `KOSU_DATA_DIR=${JSON.stringify(dataDir.replaceAll("\\", "/"))}`,
       `HOST=${host}`,
       `PORT=${port}`,
+      ...(automaticBackup.enabled ? [] : ["KOSU_AUTO_BACKUP=off"]),
+      ...(automaticBackup.canCreateDirectory
+        ? []
+        : [
+            `KOSU_AUTO_BACKUP_DIR=${JSON.stringify(automaticBackup.directory.replaceAll("\\", "/"))}`,
+          ]),
       "",
     ].join("\n");
     mkdirSync(path.dirname(configPath), { recursive: true });
@@ -125,6 +148,7 @@ export function loadConfiguration({
     dataDir,
     databasePath: path.join(dataDir, "kosu.sqlite"),
     port,
+    automaticBackup,
     env: {
       ...effective,
       KOSU_SESSION_SECRET: secret,

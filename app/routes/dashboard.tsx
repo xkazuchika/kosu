@@ -79,6 +79,17 @@ export default function Dashboard() {
         <PreviousMonthNotice previousMonth={data.previousMonth} />
       ) : null}
 
+      {data.overdueBackup ? (
+        <StatusMessage role="note" tone="warning">
+          {data.overdueBackup.lastSuccessAt
+            ? `自動バックアップが48時間以上成功していません（最後の成功: ${formatStoredTimestamp(data.overdueBackup.lastSuccessAt, data.timeZone)}）。`
+            : "自動バックアップがまだ一度も作られていません。"}
+          <Link className="ml-2 font-semibold underline" to="/settings">
+            設定画面で状態を確認
+          </Link>
+        </StatusMessage>
+      ) : null}
+
       <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="overflow-hidden border-t-[3px] border-t-amber-500">
           <CardHeader>

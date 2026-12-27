@@ -22,4 +22,4 @@ RUN mkdir -p /data
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npm run db:migrate && npm run start"]
+CMD ["node", "scripts/install/container.mjs"]

@@ -271,6 +271,14 @@ try {
   await page.goto(`${url}/login`);
   await login();
   await page.screenshot({ path: path.join(diagnostics, "local-restart.png") });
+  // The first start had no workspace yet, so this start makes the first backup.
+  const automaticDirectory = path.join(root, "data", "backups", "automatic");
+  const listAutomaticBackups = () =>
+    existsSync(automaticDirectory) ? readdirSync(automaticDirectory) : [];
+  await expect.poll(() => active.output).toContain("自動バックアップを検証");
+  const [automaticBackup, ...others] = listAutomaticBackups();
+  assert.match(automaticBackup, /^auto-\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(others, []);
   allOutput += active.output;
   await stop(active);
   active = undefined;
@@ -278,12 +286,20 @@ try {
   const cli = path.join(root, "scripts/install/cli.mjs");
   const backup = path.join(base, "backup");
   const restored = path.join(base, "restored");
+  const restoredManual = path.join(base, "restored-manual");
   const cleanEnv = { ...process.env };
   for (const key of Object.keys(cleanEnv))
     if (key.startsWith("KOSU_")) delete cleanEnv[key];
   for (const args of [
     ["backup", "--output", backup],
-    ["restore", "--input", backup, "--target-data-dir", restored],
+    ["restore", "--input", backup, "--target-data-dir", restoredManual],
+    [
+      "restore",
+      "--input",
+      path.join(automaticDirectory, automaticBackup),
+      "--target-data-dir",
+      restored,
+    ],
   ]) {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd: root,
@@ -387,8 +403,9 @@ try {
           "occupied port rejection",
           "repeat preparation",
           "restart/login",
+          "automatic backup restore/login",
           "consistent backup",
-          "new-directory restore/login",
+          "new-directory restore",
           "administrator password reset",
           "invalid config rejection",
           ...(process.platform === "win32"

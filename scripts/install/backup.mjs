@@ -47,7 +47,12 @@ function checksum(file) {
   return createHash("sha256").update(readFileSync(file)).digest("hex");
 }
 
-export async function backupDatabase(config, output) {
+/** `extraManifest` と `mode` は、自動バックアップが種類と権限を付けるために使う。 */
+export async function backupDatabase(
+  config,
+  output,
+  { extraManifest = {}, mode } = {},
+) {
   const directory = path.resolve(
     config.root,
     output ??
@@ -70,7 +75,7 @@ export async function backupDatabase(config, output) {
     fileMustExist: true,
   });
   const file = path.join(directory, "kosu.sqlite");
-  mkdirSync(directory, { recursive: true });
+  mkdirSync(directory, { recursive: true, mode });
   try {
     await db.backup(file);
   } finally {
@@ -91,6 +96,7 @@ export async function backupDatabase(config, output) {
     path.join(directory, "manifest.json"),
     JSON.stringify(
       {
+        ...extraManifest,
         formatVersion: 1,
         applicationVersion: version,
         createdAt: new Date().toISOString(),

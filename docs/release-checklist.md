@@ -44,6 +44,7 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - [ ] The container serves the setup screen for fresh data or the login screen for initialized data.
 - [ ] Setup/login and dashboard access work through the container.
 - [ ] Restarting the container with the same volume preserves workspace and login state.
+- [ ] The container makes an automatic backup in the volume, and that backup restores with the documented command.
 - [ ] Backup and restore guidance has been reviewed against the current data layout.
 
 - [ ] Effort migration maps old open/in-review/approved to open/in-review/confirmed, preserving actors, timestamps, cost states, history, financial snapshots and foreign keys.

@@ -21,6 +21,7 @@ import {
   type ProjectType,
 } from "~/db/repositories/projects";
 import { isWeekendDate } from "~/lib/time";
+import { getOverdueAutomaticBackup } from "~/services/automatic-backup-status";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import { getEffortStartDate } from "~/services/monthly-effort-requirements";
 import {
@@ -75,6 +76,8 @@ export type DashboardData = {
     isOwnSubmissionMissing: boolean;
     team: (TeamSubmissionStatus & { isInReview: boolean }) | null;
   } | null;
+  /** 自動バックアップが48時間以上成功していないとき。管理者にだけ含める。 */
+  overdueBackup: { lastSuccessAt: string | null } | null;
   teamSubmissionStatus: TeamSubmissionStatus | null;
   teamInputStatus: {
     total: number;
@@ -184,6 +187,7 @@ export function getDashboardData(
       currentMonth,
       returnedMonths.map(({ month }) => month),
     ),
+    overdueBackup: null,
     teamSubmissionStatus: null,
     teamInputStatus: null,
     projectSummaries: null,
@@ -196,6 +200,7 @@ export function getDashboardData(
 
   return {
     ...base,
+    overdueBackup: getOverdueAutomaticBackup(db),
     ...getTeamData(db, today, timeZone, currentMonth, submissionSummary),
   };
 }
