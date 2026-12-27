@@ -8,8 +8,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.18.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.18.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Version: v0.19.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.19.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
 - Verification date: 2026-12-23
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
@@ -104,6 +104,14 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-27 — v0.19.0 candidate
+
+- Automatic daily backup (OpenSpec change `2026-12-27-add-automatic-daily-backup`): the process that starts the server makes one verified backup per workspace date, keeps the 14 most recent and the last of each of 12 months, and deletes only its own automatic backups. Settings shows the status; administrators get a dashboard warning after 48 hours without a success.
+- No migration or schema change since v0.18.0. Two optional settings: `KOSU_AUTO_BACKUP` and `KOSU_AUTO_BACKUP_DIR`. The Docker start command changed to `scripts/install/container.mjs`.
+- Local (Node.js 26.x): 72 files / 483 tests, typecheck, lint, production build, Chromium E2E and installation smoke (including restore and login from an automatic backup) passed; the settings and dashboard notices were checked at 1280px and 390px. All 16 main specs pass `openspec validate --all --strict`.
+- Docker, on a temporary isolated VM and Compose project: setup, stop and restart, automatic backup, container recreation with the same volume, administrator password recovery, manual backup, restore from an automatic backup, a missing and then restored backup drive, and `KOSU_AUTO_BACKUP=off` passed with the documented commands.
+- Commit `c4e39c7` passed Quality gate, Browser smoke and Windows installation smoke. The final version/documentation commit must pass all three before the manual Release workflow publishes v0.19.0.
 
 ### 2026-12-23 — v0.18.0 candidate
 
