@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactElement } from "react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import type { ComponentProps, ReactElement } from "react";
+import {
+  createMemoryRouter,
+  RouterProvider,
+  useActionData,
+} from "react-router";
 import { describe, expect, test } from "vitest";
 
 import { DailyEntryEditor } from "../../app/components/daily-entry-editor";
-import { WeeklyEntryEditor } from "../../app/routes/work-logs.week";
+import WeeklyWorkLogs, {
+  WeeklyEntryEditor,
+} from "../../app/routes/work-logs.week";
 import { listWeekDates } from "../../app/lib/time";
 
 const projects = [
@@ -160,5 +166,105 @@ describe("weekly effort editor", () => {
       (container.querySelector('input[name="weeklyDraft"]') as HTMLInputElement)
         .value,
     ).toContain("project-b");
+  });
+
+  function renderWeek(
+    isLocked: boolean,
+    action: (formData: FormData) => unknown = () => null,
+  ) {
+    const dates = listWeekDates("2026-07-08");
+    const draft = {
+      weekDate: dates[0],
+      dates,
+      totalWorkingHours: {},
+      rows: [],
+    };
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/work-logs/week",
+          element: <WeekPage />,
+          hydrateFallbackElement: <p />,
+          loader: () => ({
+            closeStates: [],
+            currentMemberId: "member",
+            draft,
+            isAdmin: false,
+            isLocked,
+            members: [],
+            projects,
+            referencedOnlyProjectIds: [],
+            targetMember: { id: "member", displayName: "Taro" },
+            tasks,
+          }),
+          action: async ({ request }) => action(await request.formData()),
+        },
+      ],
+      { initialEntries: ["/work-logs/week"] },
+    );
+    render(<RouterProvider router={router} />);
+    return draft;
+  }
+
+  function WeekPage() {
+    const props = { actionData: useActionData() } as ComponentProps<
+      typeof WeeklyWorkLogs
+    >;
+    return <WeeklyWorkLogs {...props} />;
+  }
+
+  test("sends the entered values with a draft request and shows the returned rows", async () => {
+    let received: FormData | undefined;
+    const draft = renderWeek(false, (formData) => {
+      received = formData;
+      return {
+        success: "未保存の下書きを作成しました。",
+        draft: {
+          ...draft,
+          totalWorkingHours: { [draft.dates[0]]: "8" },
+          rows: [
+            {
+              key: "drafted",
+              projectId: "project-a",
+              taskId: "task-a",
+              note: "",
+              allocationIds: {},
+              hours: { [draft.dates[0]]: "6" },
+            },
+          ],
+        },
+      };
+    });
+
+    fireEvent.change(
+      await screen.findByRole("spinbutton", {
+        name: `${draft.dates[1]} 総稼働時間`,
+      }),
+      { target: { value: "7.5" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "前の週から下書き" }));
+
+    expect(await screen.findByText("6h / 残2h")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("未保存の下書き");
+    expect(received?.get("intent")).toBe("draftEarlierWeek");
+    expect(
+      JSON.parse(String(received?.get("weeklyDraft"))).totalWorkingHours,
+    ).toEqual({ [draft.dates[1]]: "7.5" });
+  });
+
+  test("keeps saving as the default submit action and disables both in a protected week", async () => {
+    renderWeek(true);
+
+    const save = await screen.findByRole("button", {
+      name: "週の実績を保存",
+    });
+    const startDraft = screen.getByRole("button", { name: "前の週から下書き" });
+    expect(save).toBeDisabled();
+    expect(startDraft).toBeDisabled();
+    expect(
+      [...save.closest("form")!.elements].filter(
+        (element) => (element as HTMLButtonElement).type === "submit",
+      ),
+    ).toEqual([save, startDraft]);
   });
 });

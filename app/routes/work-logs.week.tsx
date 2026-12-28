@@ -31,6 +31,7 @@ import { requireAuth, resolveTargetMember } from "~/services/auth";
 import { DailyEffortEntryError } from "~/services/daily-effort-entry";
 import { getMonthlyPeriodState } from "~/services/monthly-cost-close";
 import {
+  addEarlierWeekToDraft,
   getWeeklyEffortDraft,
   saveWeeklyEffortDraft,
   type WeeklyEffortDraft,
@@ -119,6 +120,21 @@ export const action = async ({ request }: Route.ActionArgs) => {
     submittedDraft = JSON.parse(
       String(formData.get("weeklyDraft") ?? ""),
     ) as WeeklyEffortDraft;
+
+    if (formData.get("intent") === "draftEarlierWeek") {
+      const { today } = getWorkspaceCalendarContext(db);
+      const result = addEarlierWeekToDraft(
+        db,
+        targetMemberId,
+        submittedDraft,
+        today,
+      );
+      return {
+        draft: result.draft,
+        success: describeEarlierWeekDraft(result),
+      };
+    }
+
     const result = saveWeeklyEffortDraft(
       db,
       targetMemberId,
@@ -145,6 +161,24 @@ export const action = async ({ request }: Route.ActionArgs) => {
     sqlite.close();
   }
 };
+
+function describeEarlierWeekDraft({
+  filledDates,
+  hasOmittedActuals,
+  sourceWeekDate,
+}: ReturnType<typeof addEarlierWeekToDraft>) {
+  const source = `${sourceWeekDate} 〜 ${addCalendarDays(sourceWeekDate, 6)} の実績`;
+  return [
+    `${source}から未保存の下書きを作成しました。`,
+    filledDates > 0
+      ? `時間を入れたのは${filledDates}日分です。`
+      : "空いている日と同じ曜日に実績がないため、案件・タスクの行だけを入れました。",
+    hasOmittedActuals ? "今は使えない案件・タスクの実績は除きました。" : "",
+    filledDates > 0
+      ? "休んだ日の時間を消し、内容を確認して保存してください。"
+      : "",
+  ].join("");
+}
 
 export const meta: Route.MetaFunction = () => [
   { title: "週次工数実績入力 | kosu" },
@@ -464,6 +498,17 @@ export function WeeklyEntryEditor({
         </Button>
         <Button disabled={isLocked} type="submit" variant="primary">
           週の実績を保存
+        </Button>
+        {/* Enter キーでは最初の送信ボタンが動くため、保存より後ろに置く。 */}
+        <Button
+          disabled={isLocked}
+          formNoValidate
+          name="intent"
+          type="submit"
+          value="draftEarlierWeek"
+          variant="outline"
+        >
+          前の週から下書き
         </Button>
       </div>
     </Form>

@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { createDatabaseConnection } from "../../app/db/client";
 import {
@@ -23,7 +23,7 @@ import { createMonthlyPlan } from "../../app/db/repositories/monthly-plans";
 import { archiveProject } from "../../app/db/repositories/projects";
 import { archiveTask, createTask } from "../../app/db/repositories/tasks";
 import { members } from "../../app/db/schema";
-import { getCalendarMonth } from "../../app/lib/time";
+import { getCalendarMonth, listWeekDates } from "../../app/lib/time";
 import { action as periodLocksAction } from "../../app/routes/period-locks";
 import {
   action as projectAssignmentsAction,
@@ -2029,6 +2029,95 @@ describe("weekly entry and member effort context", () => {
     });
     expect((invalid as { error: string }).error).toContain("2026-07-07");
     expect((invalid as { draft: unknown }).draft).toEqual(weeklyDraft);
+  });
+
+  test("drafts from the previous week without saving and limits it to the target member", async () => {
+    vi.useFakeTimers({
+      now: new Date("2026-07-15T03:00:00Z"),
+      toFake: ["Date"],
+    });
+    try {
+      const cookie = await setupAndLogin(dataDir, "password123");
+      const { project, member } = await setupAssignedProject(cookie);
+      const connection = createDatabaseConnection();
+      const { db } = connection;
+      const other = createMember(db, {
+        displayName: "Other",
+        email: "other@example.com",
+        passwordHash: "hash",
+      });
+      const log = createDailyWorkLog(db, {
+        memberId: member.id,
+        workDate: "2026-07-06",
+        totalWorkingHours: 8,
+      });
+      createEffortAllocation(db, {
+        dailyWorkLogId: log.id,
+        memberId: member.id,
+        projectId: project.id,
+        allocatedHours: 8,
+      });
+
+      const requestDraft = async (search = "") => {
+        const dates = listWeekDates("2026-07-15");
+        const form = new FormData();
+        form.append("intent", "draftEarlierWeek");
+        form.append(
+          "weeklyDraft",
+          JSON.stringify({
+            weekDate: dates[0],
+            dates,
+            totalWorkingHours: { "2026-07-14": "5" },
+            rows: [],
+          }),
+        );
+        return (await (workLogWeekAction as unknown as RouteActionHandler)({
+          request: new Request(`http://localhost/work-logs/week${search}`, {
+            method: "POST",
+            body: form,
+            headers: { Cookie: cookie },
+          }),
+          params: {},
+          context: buildContext(),
+        })) as {
+          success?: string;
+          error?: string;
+          draft: {
+            totalWorkingHours: Record<string, string>;
+            rows: { hours: Record<string, string> }[];
+          };
+        };
+      };
+
+      const drafted = await requestDraft();
+      expect(drafted.success).toContain("2026-07-06 〜 2026-07-12 の実績");
+      expect(drafted.success).toContain("未保存");
+      expect(drafted.success).toContain("1日分");
+      expect(drafted.draft.rows[0].hours).toEqual({ "2026-07-13": "8" });
+      expect(
+        findDailyWorkLogByMemberAndDate(db, member.id, "2026-07-13"),
+      ).toBeUndefined();
+
+      // 管理者がほかの人を選んだときは、その人の実績だけを見る。
+      const forOther = await requestDraft(`?memberId=${other.id}`);
+      expect(forOther.error).toContain("使える実績がありません");
+      expect(forOther.draft.totalWorkingHours).toEqual({ "2026-07-14": "5" });
+
+      // 管理者でなければ、ほかの人を指定しても本人の実績を使う。
+      db.update(members)
+        .set({ role: "member" })
+        .where(eq(members.id, member.id))
+        .run();
+      expect((await requestDraft(`?memberId=${other.id}`)).success).toContain(
+        "1日分",
+      );
+
+      setEffortConfirmed(db, { month: "2026-07", actorMemberId: member.id });
+      await expect(requestDraft()).rejects.toMatchObject({ status: 423 });
+      connection.sqlite.close();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("member daily loader exposes own hour progress without financial fields", async () => {

@@ -249,14 +249,8 @@ export function getDailyEffortStartingPoint(
     .sort((a, b) => b.workDate.localeCompare(a.workDate));
   for (const log of earlierLogs) {
     const rows = listAllocationsByWorkLog(db, log.id)
-      .filter(
-        (allocation) =>
-          !validateAllocationTarget(
-            db,
-            input.memberId,
-            allocation.projectId,
-            allocation.taskId ?? undefined,
-          ),
+      .filter((allocation) =>
+        isReusableAllocation(db, input.memberId, allocation),
       )
       .map((allocation) => ({
         projectId: allocation.projectId,
@@ -275,6 +269,20 @@ export function getDailyEffortStartingPoint(
   }
   throw new DailyEffortEntryError(
     "以前の勤務日に複製できる実績工数がありません。",
+  );
+}
+
+/** 過去の実績と同じ案件・タスクで、いま新しい実績を登録できるか。 */
+export function isReusableAllocation(
+  db: KosuDatabase,
+  memberId: string,
+  allocation: { projectId: string; taskId: string | null },
+) {
+  return !validateAllocationTarget(
+    db,
+    memberId,
+    allocation.projectId,
+    allocation.taskId ?? undefined,
   );
 }
 

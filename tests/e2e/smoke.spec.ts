@@ -167,6 +167,27 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
   await page.getByRole("button", { name: "週の実績を保存" }).click();
   await expect(page.getByText(/日分の実績工数を保存しました。/)).toBeVisible();
 
+  // 前の週（08-10 の週）の火曜と水曜だけが下書きに入り、直してから保存する。
+  await page.getByRole("link", { name: "翌週", exact: true }).click();
+  await expect(page).toHaveURL(/date=2026-08-17$/);
+  await page.getByRole("button", { name: "前の週から下書き" }).click();
+  await expect(
+    page.getByText(/2026-08-10 〜 2026-08-16 の実績から未保存の下書き/),
+  ).toBeVisible();
+  await expect(page.getByText("7.5h / 完了")).toBeVisible();
+  await expect(page.getByText("8h / 完了")).toBeVisible();
+  await page
+    .getByRole("spinbutton", { name: "2026-08-19 総稼働時間" })
+    .fill("6");
+  await page
+    .getByRole("spinbutton", { name: "2026-08-19 実績時間 1" })
+    .fill("6");
+  await page.getByRole("button", { name: "週の実績を保存" }).click();
+  await expect(page.getByText("2日分の実績工数を保存しました。")).toBeVisible();
+  await expect(
+    page.getByRole("spinbutton", { name: "2026-08-19 実績時間 1" }),
+  ).toHaveValue("6");
+
   await page.goto("/daily-plans?month=2026-08");
   const planInput = (date: string) =>
     page

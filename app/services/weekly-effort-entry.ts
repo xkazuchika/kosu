@@ -1,11 +1,16 @@
 import type { KosuDatabase } from "~/db/client";
-import { findDailyWorkLogByMemberAndDate } from "~/db/repositories/daily-work-logs";
+import {
+  findDailyWorkLogByMemberAndDate,
+  listDailyWorkLogsByMember,
+} from "~/db/repositories/daily-work-logs";
 import { listAllocationsByWorkLog } from "~/db/repositories/effort-allocations";
+import { createId } from "~/lib/id";
 import { addCalendarDays, listWeekDates } from "~/lib/time";
 import {
   DailyEffortEntryError,
   applyValidatedDailyEffortEntry,
   type DailyEffortEntryInput,
+  isReusableAllocation,
   validateDailyEffortEntry,
 } from "~/services/daily-effort-entry";
 import { requireUnlockedMonth } from "~/services/period-lock";
@@ -80,19 +85,140 @@ export function getWeeklyEffortDraft(
   };
 }
 
+/**
+ * 入力中の週に、直近の使える週の実績を下書きとして加える。保存はしない。
+ * 時間を入れるのは今日までの日のうち、フォームにも DB にも実績時間がない日だけ。
+ * DB も見るのは、画面を開いた後に別の画面で保存された実績を、下書きの保存で消さないため。
+ */
+export function addEarlierWeekToDraft(
+  db: KosuDatabase,
+  memberId: string,
+  draft: WeeklyEffortDraft,
+  today: string,
+) {
+  const dates = requireWeekDates(draft);
+  for (const month of new Set(dates.map((date) => date.slice(0, 7)))) {
+    requireUnlockedMonth(db, month);
+  }
+
+  const openDates = new Set(
+    dates.filter((date) => {
+      if (date > today || draft.rows.some((row) => row.hours[date]?.trim()))
+        return false;
+      const log = findDailyWorkLogByMemberAndDate(db, memberId, date);
+      return !log || listAllocationsByWorkLog(db, log.id).length === 0;
+    }),
+  );
+  if (openDates.size === 0) {
+    throw new DailyEffortEntryError(
+      "下書きを入れられる日がありません。これからの日と、実績時間が入っている日には入れません。",
+    );
+  }
+
+  const source = findReusableWeek(db, memberId, dates[0]);
+  if (!source) {
+    throw new DailyEffortEntryError(
+      "以前の週に、下書きに使える実績がありません。",
+    );
+  }
+
+  const totalWorkingHours = { ...draft.totalWorkingHours };
+  const rows = draft.rows
+    .filter((row) => row.projectId || row.note)
+    .map((row) => ({ ...row, hours: { ...row.hours } }));
+  const filledDates = new Set<string>();
+
+  source.days.forEach((day, index) => {
+    const date = dates[index];
+    for (const allocation of day.allocations) {
+      const taskId = allocation.taskId ?? "";
+      // 備考のある行に足すと、その備考が別の日の実績にも付いてしまう。
+      let row = rows.find(
+        (item) =>
+          item.projectId === allocation.projectId &&
+          item.taskId === taskId &&
+          !item.note.trim(),
+      );
+      if (!row) {
+        row = {
+          key: createId(),
+          projectId: allocation.projectId,
+          taskId,
+          note: "",
+          allocationIds: {},
+          hours: {},
+        };
+        rows.push(row);
+      }
+      if (!openDates.has(date)) continue;
+
+      row.hours[date] = String(
+        (Number(row.hours[date]) || 0) + allocation.allocatedHours,
+      );
+      totalWorkingHours[date] =
+        totalWorkingHours[date]?.trim() || String(day.totalWorkingHours);
+      filledDates.add(date);
+    }
+  });
+
+  return {
+    draft: { ...draft, totalWorkingHours, rows },
+    sourceWeekDate: source.weekDate,
+    filledDates: filledDates.size,
+    hasOmittedActuals: source.hasOmittedActuals,
+  };
+}
+
+/** 指定した日より前で、いま使える案件・タスクの実績がある最も近い週。 */
+function findReusableWeek(
+  db: KosuDatabase,
+  memberId: string,
+  beforeDate: string,
+) {
+  const latestLog = listDailyWorkLogsByMember(db, memberId)
+    .reverse()
+    .find(
+      (log) =>
+        log.workDate < beforeDate &&
+        listAllocationsByWorkLog(db, log.id).some((allocation) =>
+          isReusableAllocation(db, memberId, allocation),
+        ),
+    );
+  if (!latestLog) return undefined;
+
+  const dates = listWeekDates(latestLog.workDate);
+  let hasOmittedActuals = false;
+  const days = dates.map((date) => {
+    const log = findDailyWorkLogByMemberAndDate(db, memberId, date);
+    const saved = log ? listAllocationsByWorkLog(db, log.id) : [];
+    const allocations = saved.filter((allocation) =>
+      isReusableAllocation(db, memberId, allocation),
+    );
+    hasOmittedActuals ||= allocations.length < saved.length;
+    return { totalWorkingHours: log?.totalWorkingHours ?? 0, allocations };
+  });
+
+  return { weekDate: dates[0], days, hasOmittedActuals };
+}
+
+function requireWeekDates(draft: WeeklyEffortDraft) {
+  const dates = listWeekDates(draft.weekDate);
+  if (
+    dates.length !== 7 ||
+    dates.some((date, index) => draft.dates[index] !== date)
+  ) {
+    throw new DailyEffortEntryError("週の対象日が不正です。");
+  }
+  return dates;
+}
+
 export function saveWeeklyEffortDraft(
   db: KosuDatabase,
   memberId: string,
   draft: WeeklyEffortDraft,
   actorMemberId = memberId,
 ) {
-  const expectedDates = listWeekDates(draft.weekDate);
-  if (
-    expectedDates.length !== 7 ||
-    expectedDates.some((date, index) => draft.dates[index] !== date)
-  ) {
-    throw new DailyEffortEntryError("週の対象日が不正です。");
-  }
+  const expectedDates = requireWeekDates(draft);
 
   const inputs: DailyEffortEntryInput[] = [];
   for (const date of expectedDates) {
