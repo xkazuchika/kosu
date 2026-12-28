@@ -8,9 +8,9 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.19.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.19.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
-- Verification date: 2026-12-23
+- Version: v0.20.0
+- Commit: the main-branch commit containing this version and `docs/releases/v0.20.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Verification date: 2026-12-29
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
 ## Automated Quality Gates
@@ -104,6 +104,15 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-29 — v0.20.0 candidate
+
+- Weekly entry draft (OpenSpec change `2026-12-29-add-weekly-entry-draft`): copies hours by weekday from the nearest earlier usable week, only into dates up to today without saved or entered allocations; notes are not copied and nothing is saved until the user saves the week.
+- Name suggestions (OpenSpec change `2026-12-29-suggest-department-and-client-names`): department and client suggestions on administrator forms, a department choice in the effort report, whitespace trimming in CSV import, and an administrator check when opening the member creation screen.
+- Fixes: deleting a monthly capacity was handled as a save, and Enter on daily entry replaced typed values with the plan draft. The capacity fix was confirmed by running the same steps against production builds from before and after the change.
+- No migration, schema or setting change since v0.19.0. Installation scripts and Docker files are unchanged, so the local installation smoke and container checks were not repeated.
+- Local (Node.js 26.x): 72 files / 502 tests, typecheck, lint, production build and Chromium E2E passed; weekly entry, member creation and the effort report were checked at 1280px and 390px. All 16 main specs pass `openspec validate --all --strict`.
+- Commit `7cdebad` passed Quality gate, Browser smoke and Windows installation smoke. The final version/documentation commit must pass all three before the manual Release workflow publishes v0.20.0.
 
 ### 2026-12-27 — v0.19.0 candidate
 
