@@ -641,10 +641,11 @@ export default function MonthlyPlansAdmin({
                 method="post"
                 action={`/monthly-plans/admin?month=${month}`}
               >
-                <input name="intent" type="hidden" value="capacity" />
                 <input name="memberId" type="hidden" value={memberId} />
                 <input name="month" type="hidden" value={month} />
                 <Input
+                  key={capacity?.id ?? "unset"}
+                  aria-label={`${displayName}の稼働可能時間`}
                   className="w-24"
                   defaultValue={capacity?.capacityHours ?? ""}
                   disabled={isLocked}
@@ -652,7 +653,13 @@ export default function MonthlyPlansAdmin({
                   type="number"
                   step="0.25"
                 />
-                <Button disabled={isLocked} type="submit" variant="primary">
+                <Button
+                  disabled={isLocked}
+                  name="intent"
+                  type="submit"
+                  value="capacity"
+                  variant="primary"
+                >
                   保存
                 </Button>
                 {capacity ? (

@@ -92,7 +92,7 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
   await expect(matrix.getByText("稼働可能時間が未設定")).toBeVisible();
   const capacityForm = page
     .locator("form")
-    .filter({ has: page.locator('input[name="intent"][value="capacity"]') })
+    .filter({ has: page.locator('button[name="intent"][value="capacity"]') })
     .first();
   await capacityForm.locator('input[name="capacityHours"]').fill("160");
   await capacityForm.getByRole("button", { name: "保存", exact: true }).click();
@@ -135,6 +135,13 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
   await page.getByRole("button", { name: "表示", exact: true }).click();
   await expect(page).toHaveURL(/month=2026-11$/);
   await expect(matrix.getByText("稼働可能時間が未設定")).toBeVisible();
+  const capacityInput = page.getByLabel("E2E Adminの稼働可能時間");
+  await capacityInput.fill("100");
+  await capacityInput.press("Enter");
+  await expect(matrix.getByText("未確認（仮の残り 100h）")).toBeVisible();
+  await capacityForm.getByRole("button", { name: "削除", exact: true }).click();
+  await expect(matrix.getByText("稼働可能時間が未設定")).toBeVisible();
+  await expect(capacityInput).toHaveValue("");
 
   await page.goto("/work-logs/2026-08-12");
   await page.locator('form[data-entry-ready="true"]').waitFor();
