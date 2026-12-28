@@ -159,6 +159,17 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
   await page.getByRole("button", { name: "実績をまとめて保存" }).click();
   await expect(page.getByText("実績工数 2 件を保存しました。")).toBeVisible();
 
+  // Enter キーでは下書きに置き換えず、入力した値を保存する。
+  const dailyTotal = page.getByLabel("実際の総稼働時間（0.25h 単位）");
+  for (const total of ["8.5", "8"]) {
+    await page.reload();
+    await page.locator('form[data-entry-ready="true"]').waitFor();
+    await dailyTotal.fill(total);
+    await dailyTotal.press("Enter");
+    await expect(page.getByText("実績工数 2 件を保存しました。")).toBeVisible();
+    await expect(dailyTotal).toHaveValue(total);
+  }
+
   await page.goto("/work-logs/week?date=2026-08-12");
   await page.locator('form[data-entry-ready="true"]').waitFor();
   await expect(

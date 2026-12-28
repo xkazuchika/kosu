@@ -103,6 +103,18 @@ describe("daily effort editor", () => {
     },
   );
 
+  test("saves instead of drafting when Enter submits the form", () => {
+    const { container } = renderDaily();
+    const defaultButton = container.querySelector<HTMLButtonElement>(
+      'form button[type="submit"]',
+    );
+
+    expect(defaultButton).toHaveAttribute("value", "saveDay");
+    // 見えないボタンなので、読み上げと Tab の移動からは外す。
+    expect(screen.getAllByRole("button", { name: /保存/ })).toHaveLength(1);
+    expect(defaultButton).toHaveAttribute("tabindex", "-1");
+  });
+
   test("assigns all remaining time to a row", () => {
     renderDaily("8", "5");
     fireEvent.click(screen.getByRole("button", { name: "残りを全部" }));

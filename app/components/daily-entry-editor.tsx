@@ -64,6 +64,16 @@ export function DailyEntryEditor({
 
   return (
     <Form className="space-y-5" data-entry-ready={isHydrated} method="post">
+      {/* Enter キーでは最初の送信ボタンが動く。下書きではなく保存になるように置く。 */}
+      <button
+        aria-hidden="true"
+        className="sr-only"
+        disabled={isLocked}
+        name="intent"
+        tabIndex={-1}
+        type="submit"
+        value="saveDay"
+      />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <Field label="実際の総稼働時間（0.25h 単位）">
           <Input
