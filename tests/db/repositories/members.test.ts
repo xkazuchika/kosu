@@ -11,6 +11,7 @@ import {
   findActiveMemberByEmail,
   findMemberByEmail,
   findMemberById,
+  listActiveDepartmentNames,
   listMembers,
   updateMember,
 } from "../../../app/db/repositories/members";
@@ -47,6 +48,27 @@ describe("members repository", () => {
 
     const foundByEmail = findMemberByEmail(db, "taro@example.com");
     expect(foundByEmail?.hourlyCostRate).toBe(5000);
+  });
+
+  test("lists each department of active members once", () => {
+    for (const [email, departmentName, isActive] of [
+      ["a@example.com", "開発部", true],
+      ["b@example.com", "開発部 ", true],
+      ["c@example.com", "営業部", true],
+      ["d@example.com", null, true],
+      ["e@example.com", " ", true],
+      ["f@example.com", "旧開発部", false],
+    ] as const) {
+      createMember(db, {
+        displayName: email,
+        email,
+        passwordHash: "hash",
+        departmentName,
+        isActive,
+      });
+    }
+
+    expect(listActiveDepartmentNames(db)).toEqual(["営業部", "開発部"]);
   });
 
   test("list members ordered by email", () => {

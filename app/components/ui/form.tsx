@@ -17,6 +17,26 @@ export function Input({ className, ...props }: InputProps) {
   return <input className={cn(controlClasses, className)} {...props} />;
 }
 
+type SuggestInputProps = InputProps & { suggestions: string[] };
+
+/** 候補を出す入力欄。候補にない値もそのまま入力できる。 */
+export function SuggestInput({ id, suggestions, ...props }: SuggestInputProps) {
+  const generatedId = useId();
+  const listId = `${id ?? generatedId}-suggestions`;
+
+  // Field の余白は最後の子に付かないため、datalist を入力欄より前に置く。
+  return (
+    <>
+      <datalist id={listId}>
+        {suggestions.map((suggestion) => (
+          <option key={suggestion} value={suggestion} />
+        ))}
+      </datalist>
+      <Input autoComplete="off" id={id} list={listId} {...props} />
+    </>
+  );
+}
+
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
 
 export function Select({ className, ...props }: SelectProps) {

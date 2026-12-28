@@ -14,7 +14,13 @@ import {
   action as settingsAction,
   loader as settingsLoader,
 } from "../../app/routes/settings";
+import { createMember } from "../../app/db/repositories/members";
 import { loader as membersLoader } from "../../app/routes/members";
+import { loader as memberDetailLoader } from "../../app/routes/members.$id";
+import {
+  action as newMemberAction,
+  loader as newMemberLoader,
+} from "../../app/routes/members.new";
 import { action as setupAction } from "../../app/routes/setup";
 import { action as loginAction } from "../../app/routes/login";
 
@@ -210,6 +216,61 @@ describe("admin routes authorization", () => {
         context: buildContext(),
       }),
     ).rejects.toBeInstanceOf(Response);
+  });
+
+  test("member forms suggest departments of active members", async () => {
+    const cookie = await setupAndLogin("password123");
+    const { db, sqlite } = createDatabaseConnection();
+    const former = createMember(db, {
+      displayName: "Former",
+      email: "former@example.com",
+      passwordHash: "hash",
+      departmentName: "旧部署",
+      isActive: false,
+    });
+    sqlite.close();
+
+    const formData = new FormData();
+    formData.append("displayName", "New");
+    formData.append("email", "new@example.com");
+    formData.append("password", "password123");
+    formData.append("role", "member");
+    formData.append("departmentName", " 開発部 ");
+    await (newMemberAction as unknown as RouteActionHandler)({
+      request: buildRequest(formData, cookie),
+      params: {},
+      context: buildContext(),
+    });
+
+    const request = () =>
+      new Request("http://localhost/", { headers: { Cookie: cookie } });
+    expect(
+      await (newMemberLoader as unknown as RouteLoaderHandler)({
+        request: request(),
+        params: {},
+        context: buildContext(),
+      }),
+    ).toEqual({ departmentNames: ["開発部"] });
+    expect(
+      await (memberDetailLoader as unknown as RouteLoaderHandler)({
+        request: request(),
+        params: { id: former.id },
+        context: buildContext(),
+      }),
+    ).toMatchObject({ departmentNames: ["開発部"] });
+  });
+
+  test("member creation screen rejects non-admin", async () => {
+    const cookie = await setupAndLogin("password123", "member");
+    await expect(
+      (newMemberLoader as unknown as RouteLoaderHandler)({
+        request: new Request("http://localhost/members/new", {
+          headers: { Cookie: cookie },
+        }),
+        params: {},
+        context: buildContext(),
+      }),
+    ).rejects.toMatchObject({ status: 403 });
   });
 });
 

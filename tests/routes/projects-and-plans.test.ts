@@ -257,6 +257,49 @@ describe("projects, tasks, assignments, and plans routes", () => {
     );
   });
 
+  test("project forms suggest saved client names and accept new ones", async () => {
+    const cookie = await setupAndLogin(dataDir, "password123");
+    const request = () =>
+      new Request("http://localhost/projects/new", {
+        headers: { Cookie: cookie },
+      });
+    const loadNew = () =>
+      (newProjectLoader as unknown as RouteLoaderHandler)({
+        request: request(),
+        params: {},
+        context: buildContext(),
+      });
+    expect(await loadNew()).toEqual({ clientNames: [] });
+
+    const formData = new FormData();
+    formData.append("code", "PRJ-C");
+    formData.append("name", "Client project");
+    formData.append("projectType", "internal");
+    formData.append("clientName", " Acme ");
+    await (newProjectAction as unknown as RouteActionHandler)({
+      request: buildRequest(formData, cookie),
+      params: {},
+      context: buildContext(),
+    });
+
+    expect(await loadNew()).toEqual({ clientNames: ["Acme"] });
+    const { projects } = (await (
+      projectsLoader as unknown as RouteLoaderHandler
+    )({ request: request(), params: {}, context: buildContext() })) as {
+      projects: { id: string }[];
+    };
+    expect(
+      await (projectDetailLoader as unknown as RouteLoaderHandler)({
+        request: request(),
+        params: { id: projects[0].id },
+        context: buildContext(),
+      }),
+    ).toMatchObject({
+      clientNames: ["Acme"],
+      project: { clientName: "Acme" },
+    });
+  });
+
   test("admin configures a project effort budget and sees derived effort overview", async () => {
     const cookie = await setupAndLogin(dataDir, "password123");
     const formData = new FormData();

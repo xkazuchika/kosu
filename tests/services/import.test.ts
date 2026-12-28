@@ -463,3 +463,39 @@ describe("project effort budget CSV", () => {
     }
   });
 });
+
+describe("department and client names in CSV", () => {
+  test("removes surrounding whitespace and treats blank names as unset", async () => {
+    await commitImport(
+      db,
+      "members",
+      [
+        memberHeader,
+        ["a@example.com", " A ", "member", " 開発部\u3000", "", ""],
+        ["b@example.com", "B", "member", "  ", "", ""],
+      ],
+      "password123",
+      "actor",
+    );
+    // 氏名など、ほかの列の扱いは変えない。
+    expect(findMemberByEmail(db, "a@example.com")).toMatchObject({
+      departmentName: "開発部",
+      displayName: " A ",
+    });
+    expect(findMemberByEmail(db, "b@example.com")?.departmentName).toBeNull();
+
+    await commitImport(
+      db,
+      "projects",
+      [
+        ["code", "name", "clientName"],
+        ["P-1", "Project", " Acme "],
+        ["P-2", "Project", " "],
+      ],
+      undefined,
+      "actor",
+    );
+    expect(findProjectByCode(db, "P-1")?.clientName).toBe("Acme");
+    expect(findProjectByCode(db, "P-2")?.clientName).toBeNull();
+  });
+});

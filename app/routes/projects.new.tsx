@@ -4,10 +4,10 @@ import type { Route } from "./+types/projects.new";
 import { Button } from "~/components/ui/button";
 import { projectTypeLabels } from "~/lib/master-labels";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input, Select } from "~/components/ui/form";
+import { Field, Input, Select, SuggestInput } from "~/components/ui/form";
 import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
-import { createProject } from "~/db/repositories/projects";
+import { createProject, listClientNames } from "~/db/repositories/projects";
 import { logRouteError } from "~/lib/log";
 import { parseOptionalYen } from "~/lib/currency";
 import { requireAdministrator } from "~/services/auth";
@@ -18,7 +18,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
   try {
     requireAdministrator(db, request);
-    return null;
+    return { clientNames: listClientNames(db) };
   } finally {
     sqlite.close();
   }
@@ -100,7 +100,10 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
 export const meta: Route.MetaFunction = () => [{ title: "案件追加 | kosu" }];
 
-export default function NewProject({ actionData }: Route.ComponentProps) {
+export default function NewProject({
+  actionData,
+  loaderData,
+}: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-2xl">
       <Card>
@@ -130,7 +133,10 @@ export default function NewProject({ actionData }: Route.ComponentProps) {
               </Select>
             </Field>
             <Field label="クライアント名">
-              <Input name="clientName" />
+              <SuggestInput
+                name="clientName"
+                suggestions={loaderData.clientNames}
+              />
             </Field>
             <Field label="説明">
               <Input name="description" />

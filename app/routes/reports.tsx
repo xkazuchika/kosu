@@ -14,6 +14,7 @@ import {
 } from "~/db/repositories/members";
 import { listEffortReportProjects } from "~/db/repositories/projects";
 import { neutralizeCsvCell } from "~/lib/csv";
+import { distinctNames } from "~/lib/distinct-names";
 import {
   effortReportSearch,
   parseEffortReportFilters,
@@ -70,6 +71,14 @@ export const loader = async ({ request }: { request: Request }) => {
       rows,
       projects,
       members,
+      // 使われなくなった部署を指定した URL でも、適用中の条件が選択欄に出るようにする。
+      departmentNames:
+        member.role === "admin"
+          ? distinctNames([
+              ...members.map((item) => item.departmentName),
+              departmentName,
+            ])
+          : [],
     };
   } finally {
     sqlite.close();
@@ -252,12 +261,18 @@ export default function Reports() {
             ) : null}
             {data.isAdmin ? (
               <Field label="部署">
-                <Input
+                <Select
                   id="report-department"
                   defaultValue={data.departmentName}
                   name="departmentName"
-                  type="text"
-                />
+                >
+                  <option value="">すべて</option>
+                  {data.departmentNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
               </Field>
             ) : null}
             {data.isAdmin ? (

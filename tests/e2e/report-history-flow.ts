@@ -198,7 +198,7 @@ export async function verifyReportHistory(page: Page, testInfo: TestInfo) {
       .getByLabel("メンバー", { exact: true })
       .selectOption({ label: "履歴担当者（無効）" });
     await page.getByLabel("案件", { exact: true }).selectOption(projectId);
-    await page.getByLabel("部署", { exact: true }).fill("開発");
+    await page.getByLabel("部署", { exact: true }).selectOption("開発");
     await page.getByLabel("操作権限", { exact: true }).selectOption("member");
     await page.getByLabel("種別", { exact: true }).selectOption("internal");
     await page.getByRole("button", { name: "適用", exact: true }).click();
@@ -228,7 +228,7 @@ export async function verifyReportHistory(page: Page, testInfo: TestInfo) {
     // Editing every filter without applying must leave the download unchanged.
     await page.getByLabel("月", { exact: true }).fill("2026-05");
     await page.getByLabel("メンバー", { exact: true }).selectOption("");
-    await page.getByLabel("部署", { exact: true }).fill("別部署");
+    await page.getByLabel("部署", { exact: true }).selectOption("");
     await page.getByLabel("操作権限", { exact: true }).selectOption("admin");
     await page.getByLabel("案件", { exact: true }).selectOption("");
     await page.getByLabel("種別", { exact: true }).selectOption("billable");
@@ -261,7 +261,7 @@ export async function verifyReportHistory(page: Page, testInfo: TestInfo) {
     ]);
     await page.getByLabel("月", { exact: true }).fill("2026-05");
     await page.getByLabel("メンバー", { exact: true }).selectOption(memberId);
-    await page.getByLabel("部署", { exact: true }).fill("開発");
+    await page.getByLabel("部署", { exact: true }).selectOption("開発");
     await page.getByLabel("操作権限", { exact: true }).selectOption("member");
     await page.getByLabel("案件", { exact: true }).selectOption(projectId);
     await page.getByLabel("種別", { exact: true }).selectOption("internal");

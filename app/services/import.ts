@@ -440,7 +440,7 @@ function applyRow(
         email: record.email,
         displayName: record.displayName,
         role: (record.role as "admin" | "member") || "member",
-        departmentName: record.departmentName || null,
+        departmentName: record.departmentName?.trim() || null,
         hourlyCostRate: parseOptionalHourlyCostRate(record.hourlyCostRate),
         isActive: parseOptionalBoolean(record.isActive) ?? true,
       };
@@ -472,7 +472,7 @@ function applyRow(
         projectType:
           (record.projectType as "billable" | "internal" | "non_billable") ||
           "internal",
-        clientName: record.clientName || null,
+        clientName: record.clientName?.trim() || null,
         revenueOrBudgetAmount: legacyRevenueOrBudgetAmount,
         contractRevenueAmount: parseOptionalYen(record.contractRevenueAmount),
         laborCostBudgetAmount: parseOptionalYen(record.laborCostBudgetAmount),

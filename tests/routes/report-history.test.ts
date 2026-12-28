@@ -513,3 +513,35 @@ test("CSV resource rejects an unauthenticated request", async () => {
     }),
   ).rejects.toMatchObject({ status: 401 });
 });
+
+test("department choices cover inactive members and the applied department for administrators only", async () => {
+  const f = await fixture();
+  try {
+    deactivateMember(f.db, f.other.id);
+    updateMember(f.db, f.admin.id, { departmentName: "開発部" });
+    const load = (search: string) =>
+      loader({
+        request: new Request(
+          `http://localhost/reports?month=2026-07${search}`,
+          {
+            headers: { Cookie: f.cookie },
+          },
+        ),
+      });
+
+    expect((await load("")).departmentNames).toEqual(["開発部", "旧部署"]);
+
+    const unused = await load("&departmentName=廃止部署");
+    expect(unused).toMatchObject({
+      departmentName: "廃止部署",
+      departmentNames: ["開発部", "旧部署", "廃止部署"],
+      rows: [],
+    });
+    expect(await exportRows(f.cookie, unused.exportSearch)).toHaveLength(1);
+
+    updateMember(f.db, f.admin.id, { role: "member" });
+    expect((await load("&departmentName=旧部署")).departmentNames).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});

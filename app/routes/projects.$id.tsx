@@ -4,13 +4,14 @@ import type { Route } from "./+types/projects.$id";
 import { Button } from "~/components/ui/button";
 import { projectTypeLabels } from "~/lib/master-labels";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input, Select } from "~/components/ui/form";
+import { Field, Input, Select, SuggestInput } from "~/components/ui/form";
 import { StatusMessage } from "~/components/ui/status-message";
 import { Metric } from "~/components/ui/metric";
 import { createDatabaseConnection } from "~/db/client";
 import {
   archiveProject,
   findProjectById,
+  listClientNames,
   unarchiveProject,
   updateProject,
 } from "~/db/repositories/projects";
@@ -42,6 +43,7 @@ export const loader = async ({
 
     return {
       project,
+      clientNames: listClientNames(db),
       effort: getProjectEffortOverview(db, project.id),
       unconfirmedMonths: project.isArchived
         ? []
@@ -140,7 +142,8 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
 export const meta: Route.MetaFunction = () => [{ title: "案件編集 | kosu" }];
 
 export default function EditProject({ actionData }: Route.ComponentProps) {
-  const { project, effort, unconfirmedMonths } = useLoaderData<typeof loader>();
+  const { clientNames, project, effort, unconfirmedMonths } =
+    useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -179,9 +182,10 @@ export default function EditProject({ actionData }: Route.ComponentProps) {
               </Select>
             </Field>
             <Field label="クライアント名">
-              <Input
+              <SuggestInput
                 name="clientName"
                 defaultValue={project.clientName ?? ""}
+                suggestions={clientNames}
               />
             </Field>
             <Field label="説明">

@@ -1,5 +1,6 @@
 import { and, asc, count, eq } from "drizzle-orm";
 
+import { distinctNames } from "~/lib/distinct-names";
 import { createId } from "~/lib/id";
 
 import type { KosuDatabase } from "../client";
@@ -22,6 +23,16 @@ export type MemberUpdate = Partial<MemberInsert>;
 
 export function listMembers(db: KosuDatabase) {
   return db.select().from(members).orderBy(asc(members.email)).all();
+}
+
+/** 部署の入力候補。無効なメンバーだけに残る古い部署名は含めない。 */
+export function listActiveDepartmentNames(db: KosuDatabase) {
+  const rows = db
+    .selectDistinct({ name: members.departmentName })
+    .from(members)
+    .where(eq(members.isActive, true))
+    .all();
+  return distinctNames(rows.map((row) => row.name?.trim()));
 }
 
 export function findMemberById(db: KosuDatabase, id: string) {

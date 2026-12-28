@@ -3,7 +3,7 @@ import type { Route } from "./+types/members.$id";
 
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input, Select } from "~/components/ui/form";
+import { Field, Input, Select, SuggestInput } from "~/components/ui/form";
 import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
 import {
@@ -11,6 +11,7 @@ import {
   deactivateMember,
   findMemberById,
   isLastActiveAdministrator,
+  listActiveDepartmentNames,
   updateMember,
   withoutMemberPasswordHash,
 } from "~/db/repositories/members";
@@ -39,7 +40,10 @@ export const loader = async ({
       throw new Response("Not found", { status: 404 });
     }
 
-    return { member: withoutMemberPasswordHash(member) };
+    return {
+      member: withoutMemberPasswordHash(member),
+      departmentNames: listActiveDepartmentNames(db),
+    };
   } finally {
     sqlite.close();
   }
@@ -159,7 +163,7 @@ export const meta: Route.MetaFunction = () => [
 ];
 
 export default function EditMember({ actionData }: Route.ComponentProps) {
-  const { member } = useLoaderData<typeof loader>();
+  const { departmentNames, member } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -200,9 +204,10 @@ export default function EditMember({ actionData }: Route.ComponentProps) {
               </Select>
             </Field>
             <Field label="部署">
-              <Input
+              <SuggestInput
                 name="departmentName"
                 defaultValue={member.departmentName ?? ""}
+                suggestions={departmentNames}
               />
             </Field>
             <Field

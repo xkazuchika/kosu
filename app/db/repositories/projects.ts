@@ -1,5 +1,6 @@
 import { and, asc, eq, exists, isNull, or } from "drizzle-orm";
 
+import { distinctNames } from "~/lib/distinct-names";
 import { createId } from "~/lib/id";
 
 import type { KosuDatabase } from "../client";
@@ -23,6 +24,15 @@ export type ProjectUpdate = Partial<ProjectInsert>;
 
 export function listProjects(db: KosuDatabase) {
   return db.select().from(projects).orderBy(asc(projects.code)).all();
+}
+
+/** クライアント名の入力候補。以前の顧客も選べるよう、アーカイブ済み案件を含める。 */
+export function listClientNames(db: KosuDatabase) {
+  const rows = db
+    .selectDistinct({ name: projects.clientName })
+    .from(projects)
+    .all();
+  return distinctNames(rows.map((row) => row.name?.trim()));
 }
 
 // Historical report choices must not change active-only input choices.

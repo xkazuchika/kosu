@@ -3,16 +3,30 @@ import type { Route } from "./+types/members.new";
 
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, Input, Select } from "~/components/ui/form";
+import { Field, Input, Select, SuggestInput } from "~/components/ui/form";
 import { StatusMessage } from "~/components/ui/status-message";
 import { createDatabaseConnection } from "~/db/client";
-import { createMember } from "~/db/repositories/members";
+import {
+  createMember,
+  listActiveDepartmentNames,
+} from "~/db/repositories/members";
 import { requireAdministrator } from "~/services/auth";
 import { parseOptionalHourlyCostRate } from "~/lib/currency";
 import { logRouteError } from "~/lib/log";
 import { isValidCalendarDate } from "~/lib/time";
 import { findProtectedMonthAddedByStartDate } from "~/services/monthly-effort-requirements";
 import { hashPassword } from "~/lib/password";
+
+export const loader = async ({ request }: Route.LoaderArgs) => {
+  const { db, sqlite } = createDatabaseConnection();
+
+  try {
+    requireAdministrator(db, request);
+    return { departmentNames: listActiveDepartmentNames(db) };
+  } finally {
+    sqlite.close();
+  }
+};
 
 export const action = async ({ request }: Route.ActionArgs) => {
   const { db, sqlite } = createDatabaseConnection();
@@ -85,7 +99,10 @@ export const meta: Route.MetaFunction = () => [
   { title: "メンバー追加 | kosu" },
 ];
 
-export default function NewMember({ actionData }: Route.ComponentProps) {
+export default function NewMember({
+  actionData,
+  loaderData,
+}: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-2xl">
       <Card>
@@ -112,7 +129,10 @@ export default function NewMember({ actionData }: Route.ComponentProps) {
               </Select>
             </Field>
             <Field label="部署">
-              <Input name="departmentName" />
+              <SuggestInput
+                name="departmentName"
+                suggestions={loaderData.departmentNames}
+              />
             </Field>
             <Field
               label="利用開始日"

@@ -9,6 +9,7 @@ import {
   createProject,
   findProjectByCode,
   listActiveProjects,
+  listClientNames,
   listProjects,
   updateProject,
 } from "../../../app/db/repositories/projects";
@@ -47,6 +48,22 @@ describe("projects repository", () => {
     expect(found?.contractRevenueAmount).toBe(1_200_000);
     expect(found?.laborCostBudgetAmount).toBe(600_000);
     expect(found?.effortBudgetHours).toBe(400);
+  });
+
+  test("lists each client once, including clients with only archived projects", () => {
+    const add = (code: string, clientName: string | null) =>
+      createProject(db, {
+        code,
+        name: code,
+        projectType: "internal",
+        clientName,
+      });
+    add("A", "Beta");
+    add("B", "Beta");
+    add("C", null);
+    archiveProject(db, add("D", "Acme").id, "2026-07-01T00:00:00.000Z");
+
+    expect(listClientNames(db)).toEqual(["Acme", "Beta"]);
   });
 
   test("list projects ordered by code", () => {
