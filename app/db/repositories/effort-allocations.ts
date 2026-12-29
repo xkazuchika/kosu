@@ -25,12 +25,21 @@ export type EffortAllocationInsert = {
 
 export type EffortAllocationUpdate = Partial<EffortAllocationInsert>;
 
+/** 一般メンバーの画面でも使うため、原価単価は返さない。 */
 export function listAllocationsByWorkLog(
   db: KosuDatabase,
   dailyWorkLogId: string,
 ) {
   return db
-    .select()
+    .select({
+      id: effortAllocations.id,
+      dailyWorkLogId: effortAllocations.dailyWorkLogId,
+      memberId: effortAllocations.memberId,
+      projectId: effortAllocations.projectId,
+      taskId: effortAllocations.taskId,
+      allocatedHours: effortAllocations.allocatedHours,
+      note: effortAllocations.note,
+    })
     .from(effortAllocations)
     .where(
       and(

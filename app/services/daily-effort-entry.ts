@@ -9,7 +9,6 @@ import {
 import {
   createEffortAllocation,
   deleteEffortAllocation,
-  findAllocationById,
   listAllocationsByWorkLog,
   updateEffortAllocation,
 } from "~/db/repositories/effort-allocations";
@@ -46,7 +45,7 @@ export type DailyEffortStartingPoint = {
 
 export class DailyEffortEntryError extends Error {}
 
-type Allocation = NonNullable<ReturnType<typeof findAllocationById>>;
+type Allocation = ReturnType<typeof listAllocationsByWorkLog>[number];
 
 export function validateDailyEffortEntry(
   db: KosuDatabase,
