@@ -1,80 +1,74 @@
 // @vitest-environment node
 
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
-  getClientKeyFromRequest,
-  isLoginThrottled,
-  recordLoginFailure,
+  clearLoginAttempts,
+  reserveLoginAttempt,
   resetLoginRateLimiter,
 } from "../../app/services/login-rate-limit";
 
 beforeEach(() => {
   resetLoginRateLimiter();
-  delete process.env.KOSU_LOGIN_RATE_LIMIT_MAX;
-  delete process.env.KOSU_LOGIN_RATE_LIMIT_WINDOW_MS;
+  vi.stubEnv("KOSU_LOGIN_RATE_LIMIT_MAX", undefined);
+  vi.stubEnv("KOSU_LOGIN_RATE_LIMIT_WINDOW_MS", undefined);
 });
 
 afterEach(() => {
   resetLoginRateLimiter();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
+
+function attempt(email: string, times: number) {
+  return Array.from({ length: times }, () => reserveLoginAttempt(email));
+}
 
 describe("login rate limiter", () => {
-  test("extracts client key from forwarded header", () => {
-    const request = new Request("http://localhost/", {
-      headers: { "X-Forwarded-For": "203.0.113.5, 70.41.3.18" },
-    });
-    expect(getClientKeyFromRequest(request)).toBe("203.0.113.5");
+  test("allows ten attempts by default and rejects the next one", () => {
+    expect(attempt("a@example.com", 11)).toEqual([
+      ...Array.from({ length: 10 }, () => true),
+      false,
+    ]);
   });
 
-  test("falls back to direct key when no forwarded header", () => {
-    const request = new Request("http://localhost/");
-    expect(getClientKeyFromRequest(request)).toBe("direct");
+  test("uses the configured limit", () => {
+    vi.stubEnv("KOSU_LOGIN_RATE_LIMIT_MAX", "2");
+
+    expect(attempt("a@example.com", 3)).toEqual([true, true, false]);
   });
 
-  test("does not throttle below the failure threshold", () => {
-    for (let i = 0; i < 9; i += 1) {
-      recordLoginFailure("client-a");
-    }
-    expect(isLoginThrottled("client-a")).toBe(false);
+  test("counts each account separately", () => {
+    vi.stubEnv("KOSU_LOGIN_RATE_LIMIT_MAX", "1");
+    attempt("a@example.com", 2);
+
+    expect(reserveLoginAttempt("b@example.com")).toBe(true);
   });
 
-  test("throttles after the configured failure count", () => {
-    process.env.KOSU_LOGIN_RATE_LIMIT_MAX = "3";
+  test("treats case and surrounding spaces as the same account", () => {
+    vi.stubEnv("KOSU_LOGIN_RATE_LIMIT_MAX", "1");
+    attempt("a@example.com", 1);
 
-    for (let i = 0; i < 3; i += 1) {
-      recordLoginFailure("client-a");
-    }
-    expect(isLoginThrottled("client-a")).toBe(true);
+    expect(reserveLoginAttempt(" A@Example.com ")).toBe(false);
   });
 
-  test("throttles independently per client key", () => {
-    process.env.KOSU_LOGIN_RATE_LIMIT_MAX = "2";
+  test("starts over after a successful sign-in", () => {
+    vi.stubEnv("KOSU_LOGIN_RATE_LIMIT_MAX", "2");
+    attempt("a@example.com", 2);
+    clearLoginAttempts("A@example.com");
 
-    recordLoginFailure("client-a");
-    recordLoginFailure("client-a");
-
-    expect(isLoginThrottled("client-a")).toBe(true);
-    expect(isLoginThrottled("client-b")).toBe(false);
+    expect(attempt("a@example.com", 3)).toEqual([true, true, false]);
   });
 
-  test("accepts new failures after the window expires", () => {
-    process.env.KOSU_LOGIN_RATE_LIMIT_WINDOW_MS = "1";
+  test("accepts attempts again once the window passes, even if retried meanwhile", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.stubEnv("KOSU_LOGIN_RATE_LIMIT_MAX", "1");
+    attempt("a@example.com", 1);
 
-    recordLoginFailure("client-a");
-    recordLoginFailure("client-a");
+    vi.advanceTimersByTime(14 * 60 * 1000);
+    expect(reserveLoginAttempt("a@example.com")).toBe(false);
 
-    awaitExpiration();
-    recordLoginFailure("client-a");
-
-    expect(isLoginThrottled("client-a")).toBe(false);
+    vi.advanceTimersByTime(60 * 1000);
+    expect(reserveLoginAttempt("a@example.com")).toBe(true);
   });
 });
-
-function awaitExpiration() {
-  const start = Date.now();
-
-  while (Date.now() - start < 5) {
-    // busy-wait past the 1ms window
-  }
-}

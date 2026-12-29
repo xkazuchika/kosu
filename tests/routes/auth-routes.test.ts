@@ -257,8 +257,52 @@ describe("auth routes", () => {
     });
     expect(validAttempt).toBeInstanceOf(Response);
     expect((validAttempt as Response).status).toBe(429);
+    expect(
+      ((await (validAttempt as Response).json()) as { error: string }).error,
+    ).toContain("しばらく待って");
 
     delete process.env.KOSU_LOGIN_RATE_LIMIT_MAX;
+  });
+
+  test("login throttling ignores the claimed address and leaves other accounts alone", async () => {
+    await setupAndLoginAdmin("password123");
+    process.env.KOSU_LOGIN_RATE_LIMIT_MAX = "2";
+
+    const attempt = (email: string, password: string, address: string) => {
+      const formData = new FormData();
+      formData.append("email", email);
+      formData.append("password", password);
+      const request = buildRequest(formData);
+      request.headers.set("X-Forwarded-For", address);
+      return (loginAction as unknown as RouteActionHandler)({
+        request,
+        params: {},
+        context: buildContext(),
+      });
+    };
+
+    try {
+      // 接続元を変えながら同時に送っても、照合されるのは上限までにする。
+      const guesses = await Promise.all(
+        ["203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.4"].map(
+          (address) => attempt("other@example.com", "wrong", address),
+        ),
+      );
+      expect(
+        guesses.map((result) =>
+          result instanceof Response ? result.status : "checked",
+        ),
+      ).toEqual(["checked", "checked", 429, 429]);
+
+      const admin = await attempt(
+        "admin@example.com",
+        "password123",
+        "203.0.113.1",
+      );
+      expect((admin as Response).status).toBe(302);
+    } finally {
+      delete process.env.KOSU_LOGIN_RATE_LIMIT_MAX;
+    }
   });
 
   test("profile password change keeps current session and removes other sessions", async () => {
@@ -376,6 +420,45 @@ describe("auth routes", () => {
     expect(after).toHaveLength(0);
 
     connection.sqlite.close();
+  });
+
+  test("admin password reset lifts the sign-in limit for the target member", async () => {
+    const adminCookie = await setupAndLoginAdmin("password123");
+    const { db, sqlite } = createDatabaseConnection();
+    const admin = db.select().from(members).get()!;
+    sqlite.close();
+    process.env.KOSU_LOGIN_RATE_LIMIT_MAX = "1";
+
+    const login = (password: string) => {
+      const formData = new FormData();
+      formData.append("email", "admin@example.com");
+      formData.append("password", password);
+      return (loginAction as unknown as RouteActionHandler)({
+        request: buildRequest(formData),
+        params: {},
+        context: buildContext(),
+      });
+    };
+
+    try {
+      await login("wrong");
+      expect(((await login("password123")) as Response).status).toBe(429);
+
+      const resetForm = new FormData();
+      resetForm.append("displayName", "Admin");
+      resetForm.append("email", "admin@example.com");
+      resetForm.append("role", "admin");
+      resetForm.append("password", "resetpass123");
+      await (memberDetailAction as unknown as RouteActionHandler)({
+        request: buildRequest(resetForm, adminCookie),
+        params: { id: admin.id },
+        context: buildContext(),
+      });
+
+      expect(((await login("resetpass123")) as Response).status).toBe(302);
+    } finally {
+      delete process.env.KOSU_LOGIN_RATE_LIMIT_MAX;
+    }
   });
 
   test("last active administrator cannot be deactivated or demoted", async () => {

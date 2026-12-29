@@ -17,6 +17,7 @@ import {
 } from "~/db/repositories/members";
 import { deleteSessionsForMember } from "~/db/repositories/sessions";
 import { requireAdministrator } from "~/services/auth";
+import { clearLoginAttempts } from "~/services/login-rate-limit";
 import { logRouteError } from "~/lib/log";
 import { isValidCalendarDate } from "~/lib/time";
 import { findProtectedMonthAddedByStartDate } from "~/services/monthly-effort-requirements";
@@ -144,6 +145,7 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
 
     if (password) {
       deleteSessionsForMember(db, params.id);
+      clearLoginAttempts(email);
     }
 
     return redirect("/members");

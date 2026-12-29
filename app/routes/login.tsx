@@ -11,9 +11,8 @@ import {
   isSetupComplete,
 } from "~/services/auth";
 import {
-  getClientKeyFromRequest,
-  isLoginThrottled,
-  recordLoginFailure,
+  clearLoginAttempts,
+  reserveLoginAttempt,
 } from "~/services/login-rate-limit";
 import { setSessionCookie } from "~/services/session";
 
@@ -40,30 +39,34 @@ export const action = async ({ request }: Route.ActionArgs) => {
       return redirect("/setup");
     }
 
-    const clientKey = getClientKeyFromRequest(request);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
 
-    if (isLoginThrottled(clientKey)) {
+    if (!reserveLoginAttempt(email)) {
       logWarn(
         "auth.login_throttled",
         "ログイン試行がレート制限により拒否されました",
-        { clientKey },
+        { emailDomain: emailDomainOf(email) },
       );
-      return new Response("Too Many Requests", { status: 429 });
+      return Response.json(
+        {
+          error:
+            "ログインの失敗が続いたため、このメールアドレスでのログインを一時的に止めています。しばらく待ってから、もう一度お試しください。",
+        },
+        { status: 429 },
+      );
     }
-
-    const email = String(formData.get("email") ?? "").trim();
-    const password = String(formData.get("password") ?? "");
 
     const member = await authenticateMember(db, { email, password });
 
     if (!member) {
-      recordLoginFailure(clientKey);
       logWarn("auth.login_failed", "ログイン認証に失敗しました", {
         emailDomain: emailDomainOf(email),
       });
       return { error: "メールアドレスまたはパスワードが正しくありません。" };
     }
 
+    clearLoginAttempts(email);
     const session = createMemberSession(db, member.id);
 
     return redirect("/dashboard", {

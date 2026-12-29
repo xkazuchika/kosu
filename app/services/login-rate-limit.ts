@@ -1,18 +1,21 @@
+import { createHash } from "node:crypto";
+
 const DEFAULT_MAX_FAILURES = 10;
 const DEFAULT_WINDOW_MS = 15 * 60 * 1000;
 
-type FailureRecord = {
+type AttemptRecord = {
   count: number;
   resetAt: number;
 };
 
-const failuresByClient = new Map<string, FailureRecord>();
+// 接続元のアドレスは送信側が偽れるため、メールアドレスごとに数える。
+const attemptsByAccount = new Map<string, AttemptRecord>();
 
-export function getClientKeyFromRequest(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim();
-
-  return ip || "direct";
+function toAccountKey(email: string) {
+  // 長い入力をそのまま保持しないよう、固定長にして持つ。
+  return createHash("sha256")
+    .update(email.trim().toLowerCase())
+    .digest("base64");
 }
 
 function resolveMaxFailures() {
@@ -27,40 +30,47 @@ function resolveWindowMs() {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_WINDOW_MS;
 }
 
-export function isLoginThrottled(clientKey: string) {
-  pruneExpiredFailures();
-  const record = failuresByClient.get(clientKey);
+/**
+ * ログインの試行を1回数える。上限に達していれば false を返す。
+ * 同時に送られた試行も上限で止まるよう、パスワードを照合する前に呼ぶ。
+ */
+export function reserveLoginAttempt(email: string) {
+  pruneExpiredAttempts();
 
-  return Boolean(record && record.count >= resolveMaxFailures());
-}
+  const key = toAccountKey(email);
+  const record = attemptsByAccount.get(key);
 
-export function recordLoginFailure(clientKey: string) {
-  pruneExpiredFailures();
-
-  const now = Date.now();
-  const record = failuresByClient.get(clientKey);
-
-  if (record && record.resetAt > now) {
-    record.count += 1;
-    return;
+  if (!record) {
+    attemptsByAccount.set(key, {
+      count: 1,
+      resetAt: Date.now() + resolveWindowMs(),
+    });
+    return true;
   }
 
-  failuresByClient.set(clientKey, {
-    count: 1,
-    resetAt: now + resolveWindowMs(),
-  });
+  if (record.count >= resolveMaxFailures()) {
+    return false;
+  }
+
+  record.count += 1;
+  return true;
+}
+
+/** ログインに成功したアカウントの記録を消す。 */
+export function clearLoginAttempts(email: string) {
+  attemptsByAccount.delete(toAccountKey(email));
 }
 
 export function resetLoginRateLimiter() {
-  failuresByClient.clear();
+  attemptsByAccount.clear();
 }
 
-function pruneExpiredFailures() {
+function pruneExpiredAttempts() {
   const now = Date.now();
 
-  for (const [key, record] of failuresByClient) {
+  for (const [key, record] of attemptsByAccount) {
     if (record.resetAt <= now) {
-      failuresByClient.delete(key);
+      attemptsByAccount.delete(key);
     }
   }
 }
