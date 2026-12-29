@@ -66,6 +66,23 @@ export function resolveAutomaticBackup(env, root, dataDir) {
   };
 }
 
+/** 利用者が開くURLのホスト。HTTPSのプロキシ越しに使うときだけ指定する。 */
+export function resolvePublicHost(env) {
+  const configured = env.KOSU_PUBLIC_URL?.trim();
+  if (!configured) return undefined;
+  const url = URL.parse(configured);
+  // 本番のCookieはHTTPSでしか送られない。* は複数のホストの許可になるため受け付けない。
+  if (
+    url?.protocol !== "https:" ||
+    url.host.includes("*") ||
+    url.href !== `${url.origin}/`
+  )
+    throw new Error(
+      "KOSU_PUBLIC_URLには、利用者が開くURLを https://kosu.example.com の形で指定してください。パスは付けられません。",
+    );
+  return url.host;
+}
+
 export function loadConfiguration({
   root = projectRoot,
   configFile = ".env",
@@ -122,6 +139,7 @@ export function loadConfiguration({
       "直接起動はHOST=127.0.0.1で利用してください。チーム共有はHTTPS付きの運用手順を参照してください。",
     );
   const automaticBackup = resolveAutomaticBackup(effective, root, dataDir);
+  const publicHost = resolvePublicHost(effective);
   if (isNew) {
     // Keep supplied values too: a later double-click must use the same configuration.
     const content = [
@@ -137,6 +155,7 @@ export function loadConfiguration({
         : [
             `KOSU_AUTO_BACKUP_DIR=${JSON.stringify(automaticBackup.directory.replaceAll("\\", "/"))}`,
           ]),
+      ...(publicHost ? [`KOSU_PUBLIC_URL=https://${publicHost}`] : []),
       "",
     ].join("\n");
     mkdirSync(path.dirname(configPath), { recursive: true });

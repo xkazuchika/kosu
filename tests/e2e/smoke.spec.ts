@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
+import { verifyHttpsProxyAccess } from "./https-proxy";
 import { verifyReportHistory } from "./report-history-flow";
 
 function setHistoricalCreationDate(email: string) {
@@ -24,6 +25,8 @@ function setHistoricalCreationDate(email: string) {
 }
 
 test("fresh setup, monthly submission lifecycle, and supported reports remain deployable", async ({
+  baseURL,
+  browser,
   page,
 }, testInfo) => {
   test.setTimeout(180_000);
@@ -61,6 +64,10 @@ test("fresh setup, monthly submission lifecycle, and supported reports remain de
   await page.getByRole("button", { name: "ログイン" }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
+  await verifyHttpsProxyAccess(browser, baseURL!, {
+    email: "admin@example.com",
+    password: "password123",
+  });
 
   await page.goto("/members");
   await page.getByRole("main").getByRole("link", { name: "E2E Admin" }).click();

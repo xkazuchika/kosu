@@ -22,8 +22,10 @@ import {
   loadConfiguration,
   projectRoot,
   reportConfiguration,
+  resolvePublicHost,
   sampleSecret,
 } from "../../scripts/install/common.mjs";
+import { loadContainerConfiguration } from "../../scripts/install/container.mjs";
 import { checkPort, waitForHealth } from "../../scripts/install/start.mjs";
 import {
   backupDatabase,
@@ -94,6 +96,40 @@ describe("local installation configuration", () => {
     expect(configuration(root).dataDir).toBe(first.dataDir);
     expect(configuration(root).env.KOSU_SESSION_SECRET).toBe("s".repeat(40));
     expect(configuration(root, { env: { PORT: "4200" } }).port).toBe(4200);
+  });
+  test.each([
+    [undefined, undefined],
+    [" ", undefined],
+    ["https://kosu.example.com", "kosu.example.com"],
+    [" https://KOSU.example.com:443/ ", "kosu.example.com"],
+    ["https://kosu.example.com:8443", "kosu.example.com:8443"],
+  ])("reads the public URL %j", (value, host) => {
+    expect(resolvePublicHost({ KOSU_PUBLIC_URL: value })).toBe(host);
+  });
+  test.each([
+    "kosu.example.com",
+    "http://kosu.example.com",
+    "https://*.example.com",
+    "https://kosu.example.com/app",
+    "https://user@kosu.example.com",
+  ])("rejects the public URL %s before preparing data", (value) => {
+    const root = temporaryRoot();
+    expect(() =>
+      configuration(root, { env: { KOSU_PUBLIC_URL: value } }),
+    ).toThrow("KOSU_PUBLIC_URL");
+    expect(() =>
+      loadContainerConfiguration({ KOSU_PUBLIC_URL: value }, root),
+    ).toThrow("KOSU_PUBLIC_URL");
+    expect(existsSync(path.join(root, ".env"))).toBe(false);
+  });
+  test("keeps a public URL supplied at the first setup", () => {
+    const root = temporaryRoot();
+    configuration(root, {
+      env: { KOSU_PUBLIC_URL: "https://kosu.example.com/" },
+    });
+    expect(configuration(root).env.KOSU_PUBLIC_URL).toBe(
+      "https://kosu.example.com",
+    );
   });
   test.each(["", "short", sampleSecret])(
     "rejects invalid secrets without changing existing configuration",

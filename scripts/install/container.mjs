@@ -1,5 +1,9 @@
 import path from "node:path";
-import { projectRoot, resolveAutomaticBackup } from "./common.mjs";
+import {
+  projectRoot,
+  resolveAutomaticBackup,
+  resolvePublicHost,
+} from "./common.mjs";
 import { runServer } from "./start.mjs";
 
 /** コンテナの起動処理。設定は環境変数から読み、待ち受けアドレスは制限しない。 */
@@ -8,6 +12,8 @@ export function loadContainerConfiguration(
   root = projectRoot,
 ) {
   const dataDir = path.resolve(root, env.KOSU_DATA_DIR?.trim() || "data");
+  // 誤った公開URLは、データベースの移行を始める前に知らせる。
+  resolvePublicHost(env);
   return {
     root,
     dataDir,

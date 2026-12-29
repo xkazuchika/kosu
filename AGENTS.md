@@ -28,7 +28,7 @@ Application code lives in `app/`: route modules in `routes/`, shared UI in `comp
 - `npm install` installs dependencies. Node.js 26.x is required (`engines` `^26.0.0`) for development, CI, Docker, and Windows installation, and is pinned in `.node-version`, which CI reads. The upper bound follows the Node.js versions `better-sqlite3` supports; keep the Dockerfile and the installer check in `scripts/install/common.mjs` in step.
 - `npm run dev` applies migrations, then starts the React Router development server.
 - `npm run build` creates the production client and server bundles.
-- `npm start` serves the completed build from `build/server/index.js`.
+- `npm start` serves the completed build from `build/server/index.js` through `scripts/serve-build.mjs`, which adds the host of `KOSU_PUBLIC_URL` to the allowed form origins. React Router rejects every POST behind an HTTPS proxy without it.
 - `npm test` runs the Vitest suite once; `npm run test:watch` supports local iteration. To run a single file or test, use `npx vitest run tests/routes/dashboard.test.ts -t "<test name>"`.
 - `npm run test:e2e` runs the Playwright tests in `tests/e2e/`. It migrates a temporary SQLite directory, builds, and serves on port 5173.
 - `npm run test:install` runs the installation smoke test that CI also runs on Windows.

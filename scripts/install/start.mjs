@@ -84,7 +84,7 @@ export async function runServer(
     "データベースの移行と整合性検査",
   );
   await beforeListen();
-  const child = spawn(process.execPath, [server, "./build/server/index.js"], {
+  const child = spawn(process.execPath, [server, "./scripts/serve-build.mjs"], {
     cwd: config.root,
     env: config.env,
     stdio: "inherit",

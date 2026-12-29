@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "npm run db:migrate && react-router dev",
     "build": "react-router build",
-    "start": "react-router-serve ./build/server/index.js",
+    "start": "react-router-serve ./scripts/serve-build.mjs",
     "setup:local": "node scripts/install/cli.mjs prepare",
     "start:local": "node scripts/install/cli.mjs start",
     "config:local": "node scripts/install/cli.mjs config",
