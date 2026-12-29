@@ -8,8 +8,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 
 ## Candidate
 
-- Version: v0.20.0
-- Commit: the main-branch commit containing this version and `docs/releases/v0.20.0.md`; exact SHA is recorded in GitHub Actions and the release tag.
+- Version: v0.20.1
+- Commit: the main-branch commit containing this version and `docs/releases/v0.20.1.md`; exact SHA is recorded in GitHub Actions and the release tag.
 - Verification date: 2026-12-29
 - Verifier: Claude Code (local evidence below; final candidate CI is the publication gate).
 
@@ -71,6 +71,8 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - [ ] Full `npm audit` findings have been reviewed separately for development-toolchain exposure.
 - [ ] No forced incompatible audit fix or dependency downgrade has been applied without migration testing.
 - [ ] Production startup fails clearly when `KOSU_SESSION_SECRET` is missing or shorter than 32 characters.
+- [ ] Sign-in and saving work through a TLS-terminating proxy with `KOSU_PUBLIC_URL`, and other origins are rejected (covered by the browser smoke). Recheck after every React Router update.
+- [ ] Data sent to non-administrators contains no cost rates or password hashes (covered by `tests/routes/member-cost-visibility.test.ts`; add new member-facing loaders to it).
 
 ## Scope, Documentation, And Rollback
 
@@ -104,6 +106,16 @@ Before the final candidate commit, add a curated Japanese release summary at `do
 - 2026-09-10: `morgan` was updated from `1.11.0` to `1.12.0` after the v0.9.0 CI quality gate detected the Unicode line-separator log-forging advisory. `vitest` was pinned to the compatible patched `4.1.11` release for its development-only redirect-mock path traversal advisory. Production audit is again 0, and the full audit reports only the four accepted moderate Drizzle development-toolchain advisories above.
 
 ## Verification Record
+
+### 2026-12-29 — v0.20.1 candidate
+
+- OpenSpec change `2026-12-29-fix-https-proxy-and-sign-in-protection`. No migration; adds the optional setting `KOSU_PUBLIC_URL`, and the server build is now loaded through `scripts/serve-build.mjs`.
+- HTTPS proxy: React Router 8.3.1 and later compare the full origin, so every POST behind a TLS-terminating proxy returned 400 since v0.11.1 (React Router 8.5.5). Reproduced on v0.20.0 with Chromium through a local TLS proxy; the browser smoke now covers sign-in, saving, sign-out and a rejected foreign origin through such a proxy.
+- Login throttling counts attempts per email address before the password check. On v0.20.0, 13 attempts with changing `X-Forwarded-For` values were never throttled, and without the header ten failures blocked every member. Accepted risk: someone who knows an address can block its sign-in for up to 15 minutes.
+- Cost rates: `/work-logs/:date` sent the member's own stored hourly rate to non-administrators since the first public release. A new test checks the data of all 14 member-facing loaders and fails on the old query for that screen only.
+- Local (Node.js 26.15.1): 73 files / 529 tests, typecheck, lint, Prettier, production build, Chromium E2E and the macOS installation smoke passed; full `npm audit` reports 0. All 16 main specs pass `openspec validate --all --strict`.
+- Container (isolated Colima profile, removed afterwards): setup and sign-in with the public origin passed, a foreign origin was rejected, the public origin was rejected when the setting was empty, and an invalid value stopped startup before migration. Real Caddy or nginx was not used.
+- The final version/documentation commit must pass Quality gate, Browser smoke and Windows installation smoke before the manual Release workflow publishes v0.20.1.
 
 ### 2026-12-29 — v0.20.0 candidate
 

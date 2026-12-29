@@ -2,7 +2,7 @@
 
 `kosu` は、小さなチームや部門向けの軽量セルフホスト OSS 工数管理アプリです。
 
-現在のアプリバージョンは `v0.20.0` です。
+現在のアプリバージョンは `v0.20.1` です。
 
 重い SaaS や ERP を導入せずに、日次・週次の実績工数入力、案件・タスク別の実績工数、案件工数予算、日別・月次の予定工数、月別の総稼働時間、基本的な工数レポートを扱うことを目指しています。初期 UI とドキュメントは日本語ファーストです。
 
@@ -301,6 +301,7 @@ npm run db:seed:demo
 
 ## バージョン履歴
 
+- `v0.20.1`: HTTPS のプロキシ越しにログインや保存ができない不具合、ログインの試行制限を避けられる問題、一般メンバーに本人の原価単価が送られる問題を修正。プロキシ越しに使う場合の設定 `KOSU_PUBLIC_URL` を追加。DB の変更はなし。
 - `v0.20.0`: 週次入力に前の週からの下書き、部署・クライアント名に入力候補を追加し、工数レポートの部署の絞り込みを選択に変更。稼働可能時間を削除できない不具合と、日別入力の Enter キーで入力が下書きに置き換わる不具合を修正。DB・設定の変更はなし。
 - `v0.19.0`: 1日1回の自動バックアップと古い世代の整理、設定画面での状態表示、成功していないときの管理者への警告を追加。更新すると最初から有効。省略できる設定を2つ追加。DB移行なし。
 - `v0.18.0`: メンバーの利用開始日と、管理者のパスワードをサーバー上で復旧するコマンドを追加。前の月の原価未承認の警告、アーカイブ前の案内、バックアップの目安を追加。メンバーに列を1つ追加するDB移行あり。設定の変更はなし。
@@ -333,7 +334,8 @@ npm run db:seed:demo
 - 自動バックアップの保存先を、データとは別のドライブにします。永続化ディレクトリごと保存する場合は、アプリを止めてから行います（稼働中の SQLite ファイルコピーは禁止。上記の手順を参照）。WAL モードの `kosu.sqlite-wal` / `kosu.sqlite-shm` もデータベースの一部として扱ってください。
 - アップグレード前に `npm run db:check` で外部キー制約の違反を確認してください。違反がある場合は起動を中止します。
 - 本番投入前に、環境変数、永続化ボリューム、バックアップ、HTTPS 終端、Cookie 設定を確認してください。
-- インターネット公開する場合は、HTTPS 終端とリバースプロキシ（IP 単位のレート制限併用）を前面に配置してください。アプリ内のログインレート制限（既定: 15分あたり10回失敗、`KOSU_LOGIN_RATE_LIMIT_MAX` / `KOSU_LOGIN_RATE_LIMIT_WINDOW_MS` で調整）は単一プロセス前提です。
+- 他の端末から使う場合は、HTTPS を終端するリバースプロキシを前面に配置し、利用者が開く URL を `KOSU_PUBLIC_URL` に設定してください。設定しないと、プロキシ越しのログインや保存が拒否されます。手順は [Docker の導入ガイド](docs/install/docker.md#3-チームで共有するhttps) を参照してください。
+- インターネットへ公開する場合は、プロキシ側で IP 単位のレート制限も併用してください。アプリ内のログイン制限はメールアドレスごとで（既定: 15分あたり10回失敗、`KOSU_LOGIN_RATE_LIMIT_MAX` / `KOSU_LOGIN_RATE_LIMIT_WINDOW_MS` で調整）、単一プロセスを前提にしています。
 - CSV インポートは UTF-8（BOM 付き可）で保存してください。Shift-JIS は文字化けするため非対応です。
 - `KOSU_SESSION_SECRET` は本番環境で必須です（32文字以上）。
 - 公開前の確認項目は `docs/release-checklist.md` を参照してください。
@@ -356,4 +358,4 @@ Issue や Pull Request では、次の情報があると検討しやすくなり
 
 ## English Summary
 
-`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.20.0`, which adds weekly entry drafts from an earlier week and name suggestions for departments and clients; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
+`kosu` is a lightweight self-hosted OSS effort management web app for small teams. The current version is `v0.20.1`, which fixes sign-in and saving behind an HTTPS reverse proxy (set `KOSU_PUBLIC_URL`), makes login throttling per account, and stops sending cost rates to non-administrators; it requires Node.js 26.x. It includes Windows installation and startup entries, agent installation prompts, backup and restore guidance, project effort budgets, daily and monthly planning, daily, weekly, and monthly actual-effort entry, administrator-only direct-labor cost control, monthly cost closing, monthly and daily planned-vs-actual reporting, CSV import/export, workflow-oriented navigation, GitHub Actions CI, Playwright production smoke testing, and SQLite single-instance deployment. Accounting, invoicing, expense, procurement, full resource planning, multi-instance operation, and multi-tenant SaaS use cases are out of scope. The UI and documentation are Japanese-first, and the project is licensed under MIT.
